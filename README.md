@@ -58,6 +58,19 @@ et ne vit qu'en mémoire le temps de la poignée de main. Pour éviter la saisie
 clé privée OpenSSH, ou l'agent SSH de Windows (service *OpenSSH Authentication
 Agent* + `ssh-add`).
 
+## Import / export du carnet
+
+Le bouton **Carnet** de la barre latérale déplace sites et équipements d'un
+poste à l'autre, dans un fichier JSON lisible et modifiable à la main.
+
+L'import propose de **fusionner** (rien de ce qui existe n'est écrasé ; un
+équipement est reconnu par adresse/port/utilisateur, un site par son nom) ou de
+**remplacer** le carnet. L'historique des commandes suit en option.
+
+Ne franchissent jamais la frontière : les **réglages**, qui décrivent le poste
+et non les équipements, et les **clés d'hôte connues** — une confiance établie
+sur une machine ne doit pas être transplantée ailleurs.
+
 ## Fichiers
 
 Par défaut dans `%APPDATA%\Termify\` :

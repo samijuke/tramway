@@ -1,4 +1,4 @@
-import type { Bootstrap, Config, Host, LogState, Settings, Site } from "./types";
+import type { Bootstrap, Config, ExportBundle, Host, ImportPreview, ImportResult, LogState, Settings, Site } from "./types";
 
 // Wails injects window.go at runtime; no generated bindings needed.
 type GoApp = Record<string, (...args: any[]) => Promise<any>>;
@@ -94,6 +94,11 @@ export const api = {
   toggleLog: (id: string, hostName: string): Promise<LogState> => go().ToggleLog(id, hostName),
   logState: (id: string): Promise<LogState> => go().LogState(id),
   saveBuffer: (hostName: string, content: string): Promise<string> => go().SaveBuffer(hostName, content),
+
+  exportCarnet: (includeHistory: boolean): Promise<string> => go().ExportCarnet(includeHistory),
+  pickCarnet: (): Promise<ImportPreview | null> => go().PickCarnet(),
+  importCarnet: (b: ExportBundle, mode: "merge" | "replace", withHistory: boolean): Promise<ImportResult> =>
+    go().ImportCarnet(b, mode, withHistory),
 
   pickKeyFile: (): Promise<string> => go().PickKeyFile(),
   pickLogDir: (): Promise<string> => go().PickLogDir(),

@@ -5,6 +5,7 @@ import { emptyHost } from "./types";
 import Sidebar from "./components/Sidebar";
 import CommandPalette from "./components/CommandPalette";
 import { ConnectDialog, HostDialog, SettingsDialog, SiteDialog } from "./components/Dialogs";
+import DataDialog from "./components/DataDialog";
 import TerminalView, { type TermHandle } from "./components/TerminalView";
 import {
   IconClose, IconCopy, IconMaximise, IconMinimise, IconPaste, IconPower,
@@ -22,6 +23,7 @@ export default function App() {
   const [hostDialog, setHostDialog] = useState<Host | null>(null);
   const [siteDialog, setSiteDialog] = useState<{ site: Site | null } | null>(null);
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [dataOpen, setDataOpen] = useState(false);
   const [connectTarget, setConnectTarget] = useState<Host | null>(null);
   const [connectBusy, setConnectBusy] = useState(false);
   const [connectError, setConnectError] = useState("");
@@ -187,7 +189,7 @@ export default function App() {
 
   // ---- global shortcuts ----
   useEffect(() => {
-    const anyOverlay = paletteOpen || !!hostDialog || !!siteDialog || settingsOpen || !!connectTarget;
+    const anyOverlay = paletteOpen || !!hostDialog || !!siteDialog || settingsOpen || dataOpen || !!connectTarget;
     const onKey = (e: KeyboardEvent) => {
       const k = e.key.toLowerCase();
       if (e.ctrlKey && !e.shiftKey && !e.altKey && k === "k") {
@@ -272,6 +274,7 @@ export default function App() {
           onToggleSite={toggleSite}
           onOpenSettings={() => setSettingsOpen(true)}
           onOpenLogs={() => api.openFolder(settings.logDir || boot.logDir)}
+          onOpenData={() => setDataOpen(true)}
         />
 
         <main className="main">
@@ -409,6 +412,15 @@ export default function App() {
           onSave={saveSite}
           onDelete={siteDialog.site ? removeSite : undefined}
           onClose={() => setSiteDialog(null)}
+        />
+      )}
+
+      {dataOpen && (
+        <DataDialog
+          config={config}
+          onExported={(p) => { setDataOpen(false); toast(`Carnet exporté → ${p}`, "ok"); }}
+          onImported={(c, summary) => { applyConfig(c); setDataOpen(false); toast(`Carnet importé : ${summary}`, "ok"); }}
+          onClose={() => setDataOpen(false)}
         />
       )}
 

@@ -1,6 +1,6 @@
 import { useMemo } from "react";
 import type { Config, Host, Site } from "../types";
-import { IconChevron, IconEdit, IconFolder, IconPlus, IconSearch, IconSettings } from "../icons";
+import { IconChevron, IconEdit, IconFolder, IconLayers, IconPlus, IconSearch, IconSettings } from "../icons";
 
 interface Props {
   config: Config;
@@ -13,6 +13,7 @@ interface Props {
   onToggleSite: (s: Site) => void;
   onOpenSettings: () => void;
   onOpenLogs: () => void;
+  onOpenData: () => void;
 }
 
 const UNGROUPED = "__ungrouped__";
@@ -128,6 +129,9 @@ export default function Sidebar(p: Props) {
       <div className="sidebar-foot">
         <button onClick={p.onOpenLogs} title="Ouvrir le dossier des journaux">
           <IconFolder size={14} /> Journaux
+        </button>
+        <button onClick={p.onOpenData} title="Importer ou exporter le carnet">
+          <IconLayers size={14} /> Carnet
         </button>
         <button onClick={p.onOpenSettings} title="Préférences">
           <IconSettings size={14} /> Réglages

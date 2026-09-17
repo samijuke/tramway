@@ -2,6 +2,30 @@
 
 Termify suit le versionnage sémantique.
 
+## 1.2.0 — 2026-09-17
+
+### Ajouté
+
+- **Import / export du carnet** (bouton « Carnet » dans la barre latérale).
+  L'export écrit les sites et les équipements dans un fichier JSON lisible,
+  avec l'historique des commandes en option.
+  L'import affiche d'abord ce que contient le fichier, puis laisse choisir
+  entre fusionner et remplacer.
+  - *Fusionner* n'écrase jamais rien : un site est reconnu par son
+    identifiant puis par son nom, un équipement par son identifiant puis par
+    le triplet adresse/port/utilisateur. Ce qui existe déjà est conservé tel
+    quel, ce qui manque est ajouté. Les identifiants sont réattribués en cas
+    de collision entre deux machines.
+  - *Remplacer* vide le carnet avant d'importer, sans toucher aux réglages ni
+    aux clés d'hôte.
+  - **Ne sont jamais exportés ni importés** : les réglages (ils décrivent le
+    poste, pas les équipements) et les clés d'hôte connues (une confiance
+    établie sur une machine ne doit pas être transplantée sur une autre). La
+    date de dernière connexion est remise à zéro à l'import, étant propre à
+    chaque poste.
+  - Un fichier étranger, corrompu ou issu d'une version plus récente est
+    refusé avec un message explicite avant toute écriture.
+
 ## 1.1.1 — 2026-09-17
 
 ### Corrigé

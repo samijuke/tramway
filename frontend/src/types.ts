@@ -53,6 +53,33 @@ export interface LogState {
   path: string;
 }
 
+export interface ExportBundle {
+  format: string;
+  version: number;
+  exportedAt: string;
+  appVersion: string;
+  sites: Site[];
+  hosts: Host[];
+  history?: Record<string, string[]>;
+}
+
+export interface ImportPreview {
+  path: string;
+  bundle: ExportBundle;
+  siteCount: number;
+  hostCount: number;
+  hasHistory: boolean;
+}
+
+export interface ImportResult {
+  config: Config;
+  sitesAdded: number;
+  sitesMerged: number;
+  hostsAdded: number;
+  hostsSkipped: number;
+  historyHosts: number;
+}
+
 export interface Tab {
   id: string;          // session id
   host: Host;

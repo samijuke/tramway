@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"os/exec"
@@ -14,7 +15,7 @@ import (
 	wr "github.com/wailsapp/wails/v2/pkg/runtime"
 )
 
-const AppVersion = "1.1.1"
+const AppVersion = "1.2.0"
 
 type App struct {
 	ctx   context.Context
@@ -245,6 +246,77 @@ func (a *App) SaveBuffer(hostName, content string) (string, error) {
 		return "", err
 	}
 	return path, nil
+}
+
+// ---------- address book export / import ----------
+
+// ExportCarnet writes the address book to a file chosen by the user.
+// Settings and known host keys are deliberately left out.
+func (a *App) ExportCarnet(includeHistory bool) (string, error) {
+	path, err := wr.SaveFileDialog(a.ctx, wr.SaveDialogOptions{
+		Title:           "Exporter le carnet",
+		DefaultFilename: fmt.Sprintf("termify-carnet_%s.json", time.Now().Format("2006-01-02")),
+		Filters: []wr.FileFilter{
+			{DisplayName: "Carnet Termify (*.json)", Pattern: "*.json"},
+			{DisplayName: "Tous les fichiers", Pattern: "*.*"},
+		},
+	})
+	if err != nil || path == "" {
+		return "", err
+	}
+	if !strings.HasSuffix(strings.ToLower(path), ".json") {
+		path += ".json"
+	}
+	raw, err := json.MarshalIndent(a.store.ExportBundle(includeHistory), "", "  ")
+	if err != nil {
+		return "", err
+	}
+	if err := writeTextFile(path, string(raw)); err != nil {
+		return "", err
+	}
+	return path, nil
+}
+
+type ImportPreview struct {
+	Path       string       `json:"path"`
+	Bundle     ExportBundle `json:"bundle"`
+	SiteCount  int          `json:"siteCount"`
+	HostCount  int          `json:"hostCount"`
+	HasHistory bool         `json:"hasHistory"`
+}
+
+// PickCarnet lets the user choose a file and returns what it contains, so the
+// import can be reviewed before anything is written.
+func (a *App) PickCarnet() (*ImportPreview, error) {
+	path, err := wr.OpenFileDialog(a.ctx, wr.OpenDialogOptions{
+		Title: "Choisir un carnet Termify",
+		Filters: []wr.FileFilter{
+			{DisplayName: "Carnet Termify (*.json)", Pattern: "*.json"},
+			{DisplayName: "Tous les fichiers", Pattern: "*.*"},
+		},
+	})
+	if err != nil || path == "" {
+		return nil, err
+	}
+	b, err := readBundle(path)
+	if err != nil {
+		return nil, err
+	}
+	return &ImportPreview{
+		Path:       path,
+		Bundle:     b,
+		SiteCount:  len(b.Sites),
+		HostCount:  len(b.Hosts),
+		HasHistory: len(b.History) > 0,
+	}, nil
+}
+
+// ImportCarnet applies a bundle. mode is "merge" (default) or "replace".
+func (a *App) ImportCarnet(b ExportBundle, mode string, withHistory bool) (ImportResult, error) {
+	if err := ValidateBundle(&b); err != nil {
+		return ImportResult{}, err
+	}
+	return a.store.ImportBundle(b, mode == "replace", withHistory), nil
 }
 
 // ---------- OS helpers ----------
