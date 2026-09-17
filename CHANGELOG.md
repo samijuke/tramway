@@ -2,6 +2,20 @@
 
 Termify suit le versionnage sémantique.
 
+## 1.1.1 — 2026-09-17
+
+### Corrigé
+
+- **Fenêtre délavée après un changement de thème.** Le fond de l'application
+  était trop transparent (42 % d'opacité) : par-dessus un backdrop Mica de
+  l'autre thème, le bureau et la barre des tâches transparaissaient et le
+  texte devenait illisible. Les fonds passent à 90-96 % — l'effet de
+  translucidité reste perceptible en bordure, sans compromettre la lisibilité.
+- **Backdrop Windows désynchronisé.** La fenêtre conservait la variante Mica du
+  thème précédent. Termify appelle désormais `WindowSetDarkTheme` /
+  `WindowSetLightTheme` à chaque bascule, de sorte que le backdrop et la barre
+  de titre suivent le thème choisi dans l'application.
+
 ## 1.1.0 — 2026-09-17
 
 ### Corrigé

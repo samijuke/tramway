@@ -14,7 +14,7 @@ import (
 	wr "github.com/wailsapp/wails/v2/pkg/runtime"
 )
 
-const AppVersion = "1.1.0"
+const AppVersion = "1.1.1"
 
 type App struct {
 	ctx   context.Context
@@ -284,6 +284,23 @@ func (a *App) OpenFolder(path string) {
 		_ = exec.Command("open", path).Start()
 	default:
 		_ = exec.Command("xdg-open", path).Start()
+	}
+}
+
+// SetWindowTheme keeps the OS window (Mica backdrop, title bar) in step with
+// the theme chosen in the app. Without it, switching to dark while Windows is
+// in light mode leaves a light backdrop behind a dark page.
+func (a *App) SetWindowTheme(theme string) {
+	if a.ctx == nil {
+		return
+	}
+	switch theme {
+	case "dark":
+		wr.WindowSetDarkTheme(a.ctx)
+	case "light":
+		wr.WindowSetLightTheme(a.ctx)
+	default:
+		wr.WindowSetSystemDefaultTheme(a.ctx)
 	}
 }
 

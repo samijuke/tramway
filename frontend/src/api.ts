@@ -102,6 +102,7 @@ export const api = {
   openFolder: (p: string): Promise<void> => go().OpenFolder(p),
   getLogDir: (): Promise<string> => go().GetLogDir(),
 
+  setWindowTheme: (t: string): Promise<void> => go().SetWindowTheme(t),
   minimise: (): Promise<void> => go().MinimiseWindow(),
   toggleMaximise: (): Promise<void> => go().ToggleMaximise(),
   close: (): Promise<void> => go().CloseWindow(),

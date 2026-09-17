@@ -69,6 +69,8 @@ export default function App() {
       // Passed down as a prop: child effects run before the parent's, so a
       // terminal reading the DOM attribute would always get the old theme.
       setResolvedTheme(resolved);
+      // keep the OS window backdrop and title bar on the same theme
+      api.setWindowTheme(resolved).catch(() => {});
     };
     apply();
     const mq = window.matchMedia("(prefers-color-scheme: light)");
