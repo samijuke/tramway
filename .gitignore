@@ -1,0 +1,6 @@
+node_modules/
+frontend/dist/
+dist/
+*.syso
+termify
+termify.exe

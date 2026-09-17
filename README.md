@@ -1,1 +1,103 @@
-# termify
+# Termify
+
+Client SSH pour équipements réseau — successeur de PuTTY, en un seul `.exe`.
+
+Go + Wails v2 (WebView2) + xterm.js. Pas de cgo, pas d'installeur, pas de runtime
+à déployer : ~5,8 Mo, ~70 Mo de RAM.
+
+## Utilisation
+
+Lancez `termify.exe`. Aucune installation.
+
+| Action | Raccourci |
+|---|---|
+| Palette de connexion | `Ctrl+K` |
+| Coller | **clic droit** ou `Ctrl+Maj+V` |
+| Copier | sélection à la souris (auto) ou `Ctrl+Maj+C` |
+| Historique local de l'équipement | `Alt+↑` / `Alt+↓` |
+| Rechercher dans le tampon | `Ctrl+F` |
+| Journaliser la session | `Ctrl+Maj+L` |
+| Enregistrer le contenu du terminal | `Ctrl+Maj+S` |
+| Reconnecter | `Ctrl+Maj+R` |
+| Fermer l'onglet | `Ctrl+W` |
+| Changer d'onglet | `Ctrl+Tab`, `Ctrl+1…9` |
+
+Dans la palette, on peut taper directement `admin@10.10.0.2` ou
+`admin@10.10.0.2:2222` pour une connexion non enregistrée.
+
+### Historique : deux mécanismes distincts
+
+Les flèches `↑` / `↓` nues sont transmises à l'équipement — c'est son propre
+historique (IOS, ProCurve, bash) qui répond, exactement comme avec PuTTY.
+
+`Alt+↑` / `Alt+↓` parcourt l'historique **local** tenu par Termify, par
+équipement, conservé entre les sessions (500 dernières commandes, dans
+`history.json`). Termify envoie `Ctrl+E` `Ctrl+U` pour vider la ligne courante
+puis réinjecte la commande.
+
+### Équipements anciens
+
+Un IOS 12.x ou un ProCurve ne négocie que `diffie-hellman-group1-sha1`,
+`ssh-rsa`, `aes128-cbc`, `hmac-sha1`, que les piles SSH modernes désactivent.
+Cochez **Mode legacy** dans la fiche de l'équipement : Termify élargit alors les
+jeux d'algorithmes sans pour autant déclasser les équipements capables — les
+algorithmes forts restent prioritaires dans la négociation. L'échec typique
+sans ce réglage est `no common algorithm`.
+
+### Clés d'hôte
+
+Confiance à la première connexion : l'empreinte SHA-256 est enregistrée dans
+`known_hosts.json`. Si elle change, la connexion est refusée avec les deux
+empreintes affichées ; le bouton « Oublier la clé connue » permet de repartir
+proprement après un remplacement ou un reset d'équipement.
+
+### Mots de passe
+
+Aucun mot de passe n'est stocké, nulle part. Il est demandé à chaque connexion
+et ne vit qu'en mémoire le temps de la poignée de main. Pour éviter la saisie :
+clé privée OpenSSH, ou l'agent SSH de Windows (service *OpenSSH Authentication
+Agent* + `ssh-add`).
+
+## Fichiers
+
+Par défaut dans `%APPDATA%\Termify\` :
+
+- `termify.json` — sites, équipements, réglages
+- `history.json` — historique local par équipement
+- `known_hosts.json` — empreintes des clés d'hôte
+- `logs\` — journaux de session
+
+**Mode portable** : placez un fichier `termify.json` (même vide : `{}`) à côté
+de `termify.exe` et tout est lu/écrit dans ce dossier — pratique depuis une clé
+USB en salle serveur.
+
+## Compilation
+
+```bash
+./build.sh          # → dist/termify.exe
+```
+
+Go ≥ 1.22 et Node ≥ 18 suffisent. La compilation croisée depuis Linux ou macOS
+fonctionne : le backend Windows de Wails v2 est du Go pur.
+
+## Tests
+
+```bash
+go test -race ./...
+```
+
+La suite monte un vrai serveur SSH en mémoire et couvre la connexion, l'écho,
+le refus de mot de passe, la négociation legacy, la détection de changement de
+clé d'hôte, la journalisation, le nettoyage ANSI et la persistance.
+
+## Dépannage
+
+`F12` ouvre les outils de développement WebView2 (onglet Console) : c'est le
+premier réflexe si l'interface se comporte mal. Si la fenêtre s'ouvre sans
+interface, Termify affiche lui-même l'erreur de démarrage à l'écran.
+
+
+Affichage du terminal vide sur une machine à vieux pilote graphique : le rendu
+WebGL peut échouer. Ouvrez la console WebView2 (ou créez la clé) et posez
+`localStorage.setItem("termify.disableWebgl", "1")` pour repasser sur le rendu
+DOM.

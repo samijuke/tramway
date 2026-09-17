@@ -1,0 +1,47 @@
+# Journal des modifications
+
+Termify suit le versionnage sémantique.
+
+## 1.1.0 — 2026-09-17
+
+### Corrigé
+
+- **Fenêtre vide au premier lancement.** Un carnet d'équipements vide était
+  sérialisé en `null` plutôt qu'en tableau vide (une tranche Go nulle donne
+  `null` en JSON), ce qui faisait échouer l'interface avant le moindre rendu.
+  Toutes les collections traversant le pont sont désormais garanties non nulles,
+  avec test de non-régression.
+- **Page jamais exécutée dans WebView2.** Vite ajoutait `crossorigin` au script
+  et à la feuille de style ; WebView2 appliquait alors un contrôle CORS sur le
+  schéma interne de Wails et rejetait les deux fichiers. Un plugin Vite retire
+  l'attribut, un test le vérifie sur la page compilée.
+- **Compilation sans les tags Wails.** `build.sh` passe `desktop,production` ;
+  sans eux, le binaire n'était qu'un stub affichant un dialogue d'erreur.
+- **Listes déroulantes illisibles en thème sombre.** Le popup d'un `<select>`
+  natif est dessiné par Windows et ignore le thème de la page. Remplacé par un
+  composant maison, rendu dans un portail, avec navigation au clavier.
+- **Bascule de thème sur le terminal.** Le terminal lisait le thème dans le DOM,
+  or les effets enfants s'exécutent avant ceux du parent : il récupérait donc
+  toujours l'ancienne valeur et restait grisâtre. Le thème résolu descend
+  maintenant par props.
+- **Fenêtre grisée en thème clair.** Le fond de secours appliqué à `html`
+  restait sombre sous la fenêtre translucide.
+- **Premières lignes perdues.** La bannière de l'équipement arrivait avant que
+  l'onglet ne soit monté. La sortie est tamponnée jusqu'à l'attachement du
+  terminal.
+
+### Ajouté
+
+- Écran de diagnostic : en cas d'échec au démarrage, l'application affiche
+  l'erreur et l'état du pont Wails au lieu d'une fenêtre muette.
+- Frontière d'erreur React et garde-fou de démarrage dans la page.
+- `F12` ouvre les outils de développement WebView2.
+- Échappatoire `localStorage["termify.disableWebgl"]` pour les pilotes
+  graphiques anciens.
+
+## 1.0.0 — 2026-09-17
+
+Version initiale : connexions SSH par site, palette `Ctrl+K`, onglets,
+journalisation de session, collage au clic droit, historique local par
+équipement, mode legacy pour les équipements anciens, clés d'hôte en confiance
+à la première connexion.

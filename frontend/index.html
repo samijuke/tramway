@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Termify</title>
+    <style>
+      /* No background here: the window is translucent over the OS backdrop.
+         The boot overlay paints its own so a failure stays readable. */
+      html, body { height: 100%; margin: 0; color: #e9e9ef;
+        font-family: "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif; }
+      #termify-boot { position: fixed; inset: 0; background: #15151b; z-index: 999; display: flex; align-items: center;
+        justify-content: center; flex-direction: column; gap: 14px; padding: 32px;
+        text-align: center; font-size: 13.5px; color: #9698a6; }
+      #termify-boot pre { max-width: 760px; max-height: 50vh; overflow: auto; text-align: left;
+        white-space: pre-wrap; font-size: 12px; line-height: 1.5; color: #ff8a9c;
+        background: rgba(255,107,129,0.1); border: 1px solid rgba(255,107,129,0.3);
+        border-radius: 8px; padding: 12px; user-select: text; }
+      #termify-boot b { color: #e9e9ef; font-size: 15px; }
+    </style>
+  </head>
+  <body>
+    <div id="root"></div>
+
+    <!-- Boot guard: turns a silent blank window into a readable message. -->
+    <div id="termify-boot"><span>Termify démarre…</span></div>
+    <script id="termify-boot-error">
+      (function () {
+        var box = document.getElementById("termify-boot");
+        var seen = [];
+        function show(title, detail) {
+          if (!box) return;
+          box.innerHTML = "";
+          var h = document.createElement("b");
+          h.textContent = title;
+          box.appendChild(h);
+          if (detail) {
+            var p = document.createElement("pre");
+            p.textContent = detail;
+            box.appendChild(p);
+          }
+        }
+        function note(e) {
+          var msg = e && (e.reason || e.error || e.message) || e;
+          var text = msg && msg.stack ? msg.stack : String(msg);
+          if (e && e.filename) text += "\n" + e.filename + ":" + e.lineno + ":" + e.colno;
+          seen.push(text);
+          show("Termify n'a pas pu démarrer", seen.join("\n\n"));
+        }
+        window.addEventListener("error", note, true);
+        window.addEventListener("unhandledrejection", note);
+        window.__termifyBootOK = function () { if (box) { box.remove(); box = null; } };
+        setTimeout(function () {
+          if (box && seen.length === 0) {
+            show("L'interface ne s'est pas chargée",
+              "Le script principal n'a pas été exécuté.\n" +
+              "Appuyez sur F12 si les outils de développement sont disponibles, " +
+              "et transmettez le contenu de l'onglet Console.");
+          }
+        }, 6000);
+      })();
+    </script>
+
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>
