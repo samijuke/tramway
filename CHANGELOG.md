@@ -1,6 +1,29 @@
 # Journal des modifications
 
-Termify suit le versionnage sémantique.
+tramway suit le versionnage sémantique.
+
+## 2.0.0 — 2026-09-25
+
+### Changé
+
+- **L'application s'appelle désormais tramway** (anciennement Termify, nom
+  déjà porté par un autre logiciel). L'exécutable devient `tramway.exe`.
+- **Nouvelle icône** : un tram de face, dessiné aux huit tailles du fichier
+  `.ico` plutôt que réduit depuis une seule image. En dessous de 32 px le
+  dessin change — moins de détails, plus gros — pour rester reconnaissable
+  dans la barre des tâches. Régénérable avec `python3 build/icon.py`.
+
+### Migration
+
+- Le profil est repris automatiquement au premier lancement : carnet,
+  historique, clés d'hôte connues et réglages passent de
+  `%APPDATA%\Termify` à `%APPDATA%\tramway`. **L'ancien dossier n'est pas
+  supprimé** — il reste en filet de sécurité, et ses journaux de session y
+  restent aussi.
+- Les carnets exportés avec l'ancien nom (`termify.carnet`) s'importent
+  toujours.
+- En mode portable, un `termify.json` posé à côté de l'exécutable est encore
+  reconnu et repris.
 
 ## 1.3.0 — 2026-09-25
 
@@ -55,7 +78,7 @@ Termify suit le versionnage sémantique.
   texte devenait illisible. Les fonds passent à 90-96 % — l'effet de
   translucidité reste perceptible en bordure, sans compromettre la lisibilité.
 - **Backdrop Windows désynchronisé.** La fenêtre conservait la variante Mica du
-  thème précédent. Termify appelle désormais `WindowSetDarkTheme` /
+  thème précédent. tramway appelle désormais `WindowSetDarkTheme` /
   `WindowSetLightTheme` à chaque bascule, de sorte que le backdrop et la barre
   de titre suivent le thème choisi dans l'application.
 
@@ -93,7 +116,7 @@ Termify suit le versionnage sémantique.
   l'erreur et l'état du pont Wails au lieu d'une fenêtre muette.
 - Frontière d'erreur React et garde-fou de démarrage dans la page.
 - `F12` ouvre les outils de développement WebView2.
-- Échappatoire `localStorage["termify.disableWebgl"]` pour les pilotes
+- Échappatoire `localStorage["tramway.disableWebgl"]` pour les pilotes
   graphiques anciens.
 
 ## 1.0.0 — 2026-09-17

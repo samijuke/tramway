@@ -310,7 +310,7 @@ func (a *App) dial(h Host, secret string) (*ssh.Client, error) {
 		Auth:            auths,
 		HostKeyCallback: a.hostKeyCallback(addr),
 		Timeout:         12 * time.Second,
-		ClientVersion:   "SSH-2.0-Termify_1.0",
+		ClientVersion:   "SSH-2.0-tramway_" + AppVersion,
 	}
 	if h.Legacy {
 		al := legacyAlgorithms()
@@ -464,7 +464,7 @@ func (s *Session) StartLog(dir, hostName, mode string) (string, error) {
 	s.logRaw = mode == "raw"
 	s.ansiTail = nil
 	s.logMu.Unlock()
-	_, _ = f.WriteString(fmt.Sprintf("--- Termify : %s — session ouverte %s ---\n", hostName, time.Now().Format(time.RFC3339)))
+	_, _ = f.WriteString(fmt.Sprintf("--- tramway : %s — session ouverte %s ---\n", hostName, time.Now().Format(time.RFC3339)))
 	return path, nil
 }
 

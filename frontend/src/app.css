@@ -89,10 +89,7 @@ input, select, textarea { font: inherit; color: inherit; }
   font-weight: 600; font-size: 13px; letter-spacing: 0.2px;
   color: var(--text-dim);
 }
-.titlebar .brand .dot {
-  width: 9px; height: 9px; border-radius: 3px;
-  background: linear-gradient(135deg, var(--accent), #b98cff);
-}
+.titlebar .brand svg { display: block; border-radius: 4px; }
 .titlebar .spacer { flex: 1; }
 .win-controls { display: flex; --wails-draggable: no-drag; }
 .win-controls button {

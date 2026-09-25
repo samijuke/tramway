@@ -91,7 +91,7 @@ export default function DataDialog({ config, onImported, onExported, onClose }: 
 
             {!preview && (
               <>
-                <p className="pane-txt">Choisissez un carnet exporté depuis Termify.</p>
+                <p className="pane-txt">Choisissez un carnet exporté depuis tramway.</p>
                 <button className="btn ghost" disabled={busy} onClick={doPick}>
                   <IconFolder size={14} /> Choisir un fichier…
                 </button>
@@ -104,7 +104,7 @@ export default function DataDialog({ config, onImported, onExported, onClose }: 
                   <b>{preview.siteCount} site{preview.siteCount > 1 ? "s" : ""}</b> et{" "}
                   <b>{preview.hostCount} équipement{preview.hostCount > 1 ? "s" : ""}</b>
                   {when ? ` · exporté le ${when}` : ""}
-                  {preview.bundle.appVersion ? ` · Termify ${preview.bundle.appVersion}` : ""}
+                  {preview.bundle.appVersion ? ` · tramway ${preview.bundle.appVersion}` : ""}
                 </p>
 
                 <label className="check">

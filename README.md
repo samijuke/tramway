@@ -1,4 +1,5 @@
-# Termify
+# tramway
+
 
 Client SSH pour équipements réseau — successeur de PuTTY, en un seul `.exe`.
 
@@ -7,7 +8,7 @@ Go + Wails v2 (WebView2) + xterm.js. Pas de cgo, pas d'installeur, pas de runtim
 
 ## Utilisation
 
-Lancez `termify.exe`. Aucune installation.
+Lancez `tramway.exe`. Aucune installation.
 
 | Action | Raccourci |
 |---|---|
@@ -39,16 +40,16 @@ cours est rattaché à la nouvelle entrée, sans interruption de la session.
 Les flèches `↑` / `↓` nues sont transmises à l'équipement — c'est son propre
 historique (IOS, ProCurve, bash) qui répond, exactement comme avec PuTTY.
 
-`Alt+↑` / `Alt+↓` parcourt l'historique **local** tenu par Termify, par
+`Alt+↑` / `Alt+↓` parcourt l'historique **local** tenu par tramway, par
 équipement, conservé entre les sessions (500 dernières commandes, dans
-`history.json`). Termify envoie `Ctrl+E` `Ctrl+U` pour vider la ligne courante
+`history.json`). tramway envoie `Ctrl+E` `Ctrl+U` pour vider la ligne courante
 puis réinjecte la commande.
 
 ### Équipements anciens
 
 Un IOS 12.x ou un ProCurve ne négocie que `diffie-hellman-group1-sha1`,
 `ssh-rsa`, `aes128-cbc`, `hmac-sha1`, que les piles SSH modernes désactivent.
-Cochez **Mode legacy** dans la fiche de l'équipement : Termify élargit alors les
+Cochez **Mode legacy** dans la fiche de l'équipement : tramway élargit alors les
 jeux d'algorithmes sans pour autant déclasser les équipements capables — les
 algorithmes forts restent prioritaires dans la négociation. L'échec typique
 sans ce réglage est `no common algorithm`.
@@ -82,21 +83,25 @@ sur une machine ne doit pas être transplantée ailleurs.
 
 ## Fichiers
 
-Par défaut dans `%APPDATA%\Termify\` :
+Par défaut dans `%APPDATA%\tramway\` :
 
-- `termify.json` — sites, équipements, réglages
+- `tramway.json` — sites, équipements, réglages
 - `history.json` — historique local par équipement
 - `known_hosts.json` — empreintes des clés d'hôte
 - `logs\` — journaux de session
 
-**Mode portable** : placez un fichier `termify.json` (même vide : `{}`) à côté
-de `termify.exe` et tout est lu/écrit dans ce dossier — pratique depuis une clé
+Une installation existante sous l'ancien nom est reprise automatiquement au
+premier lancement (carnet, historique, clés d'hôte, réglages) ; l'ancien
+dossier `%APPDATA%\Termify` est conservé intact.
+
+**Mode portable** : placez un fichier `tramway.json` (même vide : `{}`) à côté
+de `tramway.exe` et tout est lu/écrit dans ce dossier — pratique depuis une clé
 USB en salle serveur.
 
 ## Compilation
 
 ```bash
-./build.sh          # → dist/termify.exe
+./build.sh          # → dist/tramway.exe
 ```
 
 Go ≥ 1.22 et Node ≥ 18 suffisent. La compilation croisée depuis Linux ou macOS
@@ -116,10 +121,10 @@ clé d'hôte, la journalisation, le nettoyage ANSI et la persistance.
 
 `F12` ouvre les outils de développement WebView2 (onglet Console) : c'est le
 premier réflexe si l'interface se comporte mal. Si la fenêtre s'ouvre sans
-interface, Termify affiche lui-même l'erreur de démarrage à l'écran.
+interface, tramway affiche lui-même l'erreur de démarrage à l'écran.
 
 
 Affichage du terminal vide sur une machine à vieux pilote graphique : le rendu
 WebGL peut échouer. Ouvrez la console WebView2 (ou créez la clé) et posez
-`localStorage.setItem("termify.disableWebgl", "1")` pour repasser sur le rendu
+`localStorage.setItem("tramway.disableWebgl", "1")` pour repasser sur le rendu
 DOM.

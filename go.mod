@@ -1,4 +1,4 @@
-module termify
+module tramway
 
 go 1.26.0
 

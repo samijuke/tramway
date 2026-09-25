@@ -22,3 +22,23 @@ export const IconLayers = ({ size }: P) => (<svg {...s(size)}><path d="m12 3 9 5
 export const IconRefresh = ({ size }: P) => (<svg {...s(size)}><path d="M3 12a9 9 0 0 1 15.5-6.2L21 8" /><path d="M21 3v5h-5" /><path d="M21 12a9 9 0 0 1-15.5 6.2L3 16" /><path d="M3 21v-5h5" /></svg>);
 export const IconBookmark = ({ size }: P) => (<svg {...s(size)}><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2Z" /></svg>);
 export const IconBolt = ({ size }: P) => (<svg {...s(size)}><path d="M13 2 4 14h7l-1 8 9-12h-7Z" /></svg>);
+
+/** The app mark, matching the window icon. */
+export const IconTram = ({ size = 16 }: P) => (
+  <svg width={size} height={size} viewBox="0 0 24 24" fill="none" aria-hidden>
+    <defs>
+      <linearGradient id="tw-g" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stopColor="#6C8CFF" />
+        <stop offset="1" stopColor="#A678FF" />
+      </linearGradient>
+    </defs>
+    <rect width="24" height="24" rx="5.4" fill="url(#tw-g)" />
+    <path d="M12 6.4 18.2 2.6" stroke="#fff" strokeWidth="1.5" strokeLinecap="round" />
+    <circle cx="18.6" cy="2.4" r="1.25" fill="#fff" />
+    <rect x="5.3" y="5" width="13.4" height="14.2" rx="3.4" fill="#fff" />
+    <rect x="7.1" y="7.1" width="9.8" height="5.2" rx="1.5" fill="#0d0d13" />
+    <circle cx="8.9" cy="14.9" r="1.25" fill="#0d0d13" />
+    <circle cx="15.1" cy="14.9" r="1.25" fill="#0d0d13" />
+    <rect x="6.6" y="17.1" width="10.8" height="1.6" rx="0.8" fill="#0d0d13" />
+  </svg>
+);

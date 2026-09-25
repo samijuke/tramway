@@ -17,7 +17,7 @@ func main() {
 	app := NewApp()
 
 	err := wails.Run(&options.App{
-		Title:         "Termify",
+		Title:         "tramway",
 		Width:         1320,
 		Height:        840,
 		MinWidth:      940,
@@ -37,7 +37,7 @@ func main() {
 			Theme:                             windows.SystemDefault,
 			DisableFramelessWindowDecorations: false,
 			DisablePinchZoom:                  true,
-			WindowClassName:                   "TermifyWindow",
+			WindowClassName:                   "TramwayWindow",
 		},
 	})
 	if err != nil {

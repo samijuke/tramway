@@ -259,7 +259,7 @@ export function SettingsDialog({
     <div className="scrim" onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(); }}>
       <form className="dialog" onMouseDown={(e) => e.stopPropagation()} onSubmit={(e) => { e.preventDefault(); onSave(s); }}>
         <h2>Réglages</h2>
-        <div className="sub">Termify {version} · configuration dans {dataDir}</div>
+        <div className="sub">tramway {version} · configuration dans {dataDir}</div>
         <div className="form">
           <div className="row-2eq">
             <div className="field">

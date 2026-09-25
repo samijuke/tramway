@@ -14,7 +14,11 @@ import (
 // (they belong to the machine, not the address book) and the known host keys
 // (trust established on one machine must not be transplanted to another).
 
-const bundleFormat = "termify.carnet"
+const bundleFormat = "tramway.carnet"
+
+// Carnets exported before the rename carry the old marker; they are still
+// perfectly valid and must keep importing.
+const legacyBundleFormat = "termify.carnet"
 const bundleVersion = 1
 
 type ExportBundle struct {
@@ -57,17 +61,17 @@ func (s *Store) ExportBundle(includeHistory bool) ExportBundle {
 	return b
 }
 
-// ValidateBundle rejects anything that is not a Termify address book, so a
+// ValidateBundle rejects anything that is not a tramway address book, so a
 // mistaken file selection fails with a clear message instead of wiping data.
 func ValidateBundle(b *ExportBundle) error {
 	if b == nil {
 		return errors.New("fichier vide")
 	}
-	if b.Format != bundleFormat {
-		return fmt.Errorf("ce fichier n'est pas un carnet Termify (format « %s »)", b.Format)
+	if b.Format != bundleFormat && b.Format != legacyBundleFormat {
+		return fmt.Errorf("ce fichier n'est pas un carnet tramway (format « %s »)", b.Format)
 	}
 	if b.Version > bundleVersion {
-		return fmt.Errorf("ce carnet vient d'une version plus récente de Termify (format v%d)", b.Version)
+		return fmt.Errorf("ce carnet vient d'une version plus récente de tramway (format v%d)", b.Version)
 	}
 	if b.Sites == nil {
 		b.Sites = []Site{}

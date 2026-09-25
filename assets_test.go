@@ -44,7 +44,7 @@ func TestEmbeddedAssetsResolve(t *testing.T) {
 
 	// The boot guard must survive the build: without it a JS failure is an
 	// unexplained grey window.
-	if !strings.Contains(html, "termify-boot-error") {
+	if !strings.Contains(html, "tramway-boot-error") {
 		t.Errorf("le garde-fou de démarrage a disparu de index.html")
 	}
 }

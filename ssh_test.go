@@ -156,7 +156,7 @@ func (c *collector) String() string {
 func newTestApp(t *testing.T) *App {
 	t.Helper()
 	a := &App{store: &Store{dataDir: t.TempDir(), cfg: defaultConfig(), history: map[string][]string{}, knownKeys: map[string]string{}}, sessions: map[string]*Session{}}
-	a.store.cfgPath = a.store.dataDir + "/termify.json"
+	a.store.cfgPath = a.store.dataDir + "/tramway.json"
 	return a
 }
 
@@ -345,7 +345,7 @@ func TestHistoryRoundTrip(t *testing.T) {
 
 func TestConfigPersistence(t *testing.T) {
 	dir := t.TempDir()
-	s := &Store{dataDir: dir, cfgPath: dir + "/termify.json", cfg: defaultConfig(), history: map[string][]string{}, knownKeys: map[string]string{}}
+	s := &Store{dataDir: dir, cfgPath: dir + "/tramway.json", cfg: defaultConfig(), history: map[string][]string{}, knownKeys: map[string]string{}}
 	c := s.UpsertSite(Site{Name: "Nyon", Color: "#7C9CFF"})
 	siteID := c.Sites[0].ID
 	c = s.UpsertHost(Host{Name: "SW1", Address: "10.0.0.1", Username: "admin", SiteID: siteID})
@@ -354,7 +354,7 @@ func TestConfigPersistence(t *testing.T) {
 	}
 	hostID := c.Hosts[0].ID
 
-	s2 := &Store{dataDir: dir, cfgPath: dir + "/termify.json", history: map[string][]string{}, knownKeys: map[string]string{}}
+	s2 := &Store{dataDir: dir, cfgPath: dir + "/tramway.json", history: map[string][]string{}, knownKeys: map[string]string{}}
 	s2.load()
 	got := s2.Snapshot()
 	if len(got.Sites) != 1 || len(got.Hosts) != 1 || got.Hosts[0].SiteID != siteID {
@@ -434,7 +434,7 @@ func TestOutputBeforeAttachIsReplayed(t *testing.T) {
 // pixel is drawn. Every collection crossing to the frontend must be `[]`.
 func TestEmptyCollectionsMarshalAsArrays(t *testing.T) {
 	dir := t.TempDir()
-	s := &Store{dataDir: dir, cfgPath: dir + "/termify.json", cfg: defaultConfig(), history: map[string][]string{}, knownKeys: map[string]string{}}
+	s := &Store{dataDir: dir, cfgPath: dir + "/tramway.json", cfg: defaultConfig(), history: map[string][]string{}, knownKeys: map[string]string{}}
 	app := &App{store: s, sessions: map[string]*Session{}}
 
 	b, err := json.Marshal(app.Bootstrap())

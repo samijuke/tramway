@@ -146,10 +146,10 @@ const TerminalView = forwardRef<TermHandle, Props>(function TerminalView(
     } catch { /* optional */ }
     t.open(holder.current);
     // WebGL gives a 60 fps terminal, but some older Intel drivers in the
-    // field render nothing at all; localStorage flag "termify.disableWebgl"
+    // field render nothing at all; localStorage flag "tramway.disableWebgl"
     // forces the DOM renderer as an escape hatch.
     let noGl = false;
-    try { noGl = localStorage.getItem("termify.disableWebgl") === "1"; } catch { /* ignore */ }
+    try { noGl = localStorage.getItem("tramway.disableWebgl") === "1"; } catch { /* ignore */ }
     if (!noGl) {
       try {
         const gl = new WebglAddon();

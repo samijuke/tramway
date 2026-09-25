@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Build termify.exe (Windows x64) from Linux, macOS or Windows.
+# Build tramway.exe (Windows x64) from Linux, macOS or Windows.
 # Requires Go >= 1.22 and Node >= 18. No Wails CLI, no cgo.
 set -euo pipefail
 cd "$(dirname "$0")"
@@ -13,6 +13,6 @@ echo "→ windows resources (icon + manifest)"
 echo "→ go build"
 mkdir -p dist
 GOOS=windows GOARCH=amd64 CGO_ENABLED=0 \
-  go build -tags "desktop,production,devtools" -trimpath -ldflags "-s -w -H windowsgui" -o dist/termify.exe .
+  go build -tags "desktop,production,devtools" -trimpath -ldflags "-s -w -H windowsgui" -o dist/tramway.exe .
 
-echo "✓ dist/termify.exe"
+echo "✓ dist/tramway.exe"

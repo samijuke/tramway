@@ -11,7 +11,7 @@ func testStore(t *testing.T) *Store {
 	t.Helper()
 	dir := t.TempDir()
 	return &Store{
-		dataDir: dir, cfgPath: filepath.Join(dir, "termify.json"),
+		dataDir: dir, cfgPath: filepath.Join(dir, "tramway.json"),
 		cfg: defaultConfig(), history: map[string][]string{}, knownKeys: map[string]string{},
 	}
 }
@@ -174,7 +174,7 @@ func TestImportRejectsForeignFiles(t *testing.T) {
 	cases := map[string]string{
 		"pas-du-json.json": "ceci n'est pas du json",
 		"autre-appli.json": `{"format":"putty.sessions","version":1}`,
-		"trop-recent.json": `{"format":"termify.carnet","version":99}`,
+		"trop-recent.json": `{"format":"tramway.carnet","version":99}`,
 	}
 	for name, content := range cases {
 		p := filepath.Join(dir, name)
@@ -210,5 +210,98 @@ func TestImportedHostsDoNotCarryLastUsed(t *testing.T) {
 	s.ImportBundle(bundle, false, false)
 	if got := s.Snapshot().Hosts[0].LastUsed; got != 0 {
 		t.Errorf("lastUsed importé = %d, attendu 0 (l'usage est propre à la machine)", got)
+	}
+}
+
+// A carnet exported before the rename must still import.
+func TestLegacyCarnetFormatStillImports(t *testing.T) {
+	dir := t.TempDir()
+	p := filepath.Join(dir, "vieux.json")
+	raw := `{"format":"termify.carnet","version":1,"hosts":[{"name":"SW-OLD","address":"10.0.0.9","username":"admin"}]}`
+	if err := os.WriteFile(p, []byte(raw), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	b, err := readBundle(p)
+	if err != nil {
+		t.Fatalf("un carnet de l'ancienne version a été refusé : %v", err)
+	}
+	if len(b.Hosts) != 1 || b.Hosts[0].Address != "10.0.0.9" {
+		t.Errorf("contenu mal lu : %+v", b.Hosts)
+	}
+}
+
+// Renaming the app must not lose the user's address book.
+func TestLegacyProfileIsMigrated(t *testing.T) {
+	base := t.TempDir()
+	old := filepath.Join(base, "Termify")
+	if err := os.MkdirAll(old, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	cfg := `{"settings":{"theme":"light","fontSize":17},"sites":[{"id":"s1","name":"Nyon"}],` +
+		`"hosts":[{"id":"h1","name":"SW-CORE-01","address":"10.10.0.2","port":22,"username":"admin","siteId":"s1"}]}`
+	write := func(dir, name, body string) {
+		if err := os.WriteFile(filepath.Join(dir, name), []byte(body), 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	write(old, "termify.json", cfg)
+	write(old, "history.json", `{"h1":["show run"]}`)
+	write(old, "known_hosts.json", `{"10.10.0.2:22":"SHA256:abc"}`)
+
+	newDir := filepath.Join(base, "tramway")
+	if err := os.MkdirAll(newDir, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	migrateLegacyProfile(newDir)
+
+	s := &Store{dataDir: newDir, cfgPath: filepath.Join(newDir, "tramway.json"),
+		cfg: defaultConfig(), history: map[string][]string{}, knownKeys: map[string]string{}}
+	s.load()
+
+	got := s.Snapshot()
+	if len(got.Hosts) != 1 || got.Hosts[0].Name != "SW-CORE-01" {
+		t.Errorf("le carnet n'a pas suivi : %+v", got.Hosts)
+	}
+	if len(got.Sites) != 1 || got.Sites[0].Name != "Nyon" {
+		t.Errorf("les sites n'ont pas suivi : %+v", got.Sites)
+	}
+	if got.Settings.FontSize != 17 || got.Settings.Theme != "light" {
+		t.Errorf("les réglages n'ont pas suivi : %+v", got.Settings)
+	}
+	if h := s.History("h1"); len(h) != 1 || h[0] != "show run" {
+		t.Errorf("l'historique n'a pas suivi : %v", h)
+	}
+	if fp, ok := s.KnownKey("10.10.0.2:22"); !ok || fp != "SHA256:abc" {
+		t.Error("les clés d'hôte connues n'ont pas suivi")
+	}
+	// the old folder must be left intact as a safety net
+	if _, err := os.Stat(filepath.Join(old, "termify.json")); err != nil {
+		t.Error("l'ancien dossier ne doit pas être supprimé")
+	}
+}
+
+// Migration runs once: it must never clobber a profile already in use.
+func TestMigrationNeverOverwritesExistingProfile(t *testing.T) {
+	base := t.TempDir()
+	old := filepath.Join(base, "Termify")
+	newDir := filepath.Join(base, "tramway")
+	for _, d := range []string{old, newDir} {
+		if err := os.MkdirAll(d, 0o755); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := os.WriteFile(filepath.Join(old, "termify.json"), []byte(`{"hosts":[{"id":"old","address":"1.1.1.1","username":"a"}]}`), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	current := `{"hosts":[{"id":"cur","address":"2.2.2.2","username":"b"}]}`
+	if err := os.WriteFile(filepath.Join(newDir, "tramway.json"), []byte(current), 0o600); err != nil {
+		t.Fatal(err)
+	}
+
+	migrateLegacyProfile(newDir)
+
+	b, _ := os.ReadFile(filepath.Join(newDir, "tramway.json"))
+	if string(b) != current {
+		t.Errorf("le profil courant a été écrasé : %s", b)
 	}
 }

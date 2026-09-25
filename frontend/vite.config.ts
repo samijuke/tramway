@@ -9,7 +9,7 @@ import react from "@vitejs/plugin-react";
  */
 function stripCrossorigin(): Plugin {
   return {
-    name: "termify:strip-crossorigin",
+    name: "tramway:strip-crossorigin",
     enforce: "post",
     transformIndexHtml(html) {
       return html.replace(/\s+crossorigin(="[^"]*")?/g, "");

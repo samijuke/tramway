@@ -98,31 +98,68 @@ func newID() string {
 }
 
 // resolveDataDir returns the directory holding config, logs and history.
-// Portable mode: if a "termify.json" sits next to the executable, use that folder.
+// Portable mode: if a "tramway.json" sits next to the executable, use that folder.
 func resolveDataDir() string {
 	if exe, err := os.Executable(); err == nil {
 		dir := filepath.Dir(exe)
-		if _, err := os.Stat(filepath.Join(dir, "termify.json")); err == nil {
-			return dir
+		for _, marker := range []string{"tramway.json", "termify.json"} {
+			if _, err := os.Stat(filepath.Join(dir, marker)); err == nil {
+				return dir
+			}
 		}
 	}
 	base, err := os.UserConfigDir()
 	if err != nil || base == "" {
 		base, _ = os.UserHomeDir()
 	}
-	return filepath.Join(base, "Termify")
+	return filepath.Join(base, "tramway")
+}
+
+// migrateLegacyProfile brings a profile written under the app's former name
+// across, once, the first time the renamed build runs. The old folder is left
+// untouched: if anything goes wrong the user still has it.
+func migrateLegacyProfile(dir string) {
+	if _, err := os.Stat(filepath.Join(dir, "tramway.json")); err == nil {
+		return // already migrated, or a fresh install that has since been used
+	}
+	sources := []struct{ dir, cfg string }{
+		{dir, "termify.json"}, // portable folder
+		{filepath.Join(filepath.Dir(dir), "Termify"), "termify.json"}, // %APPDATA%\Termify
+	}
+	for _, src := range sources {
+		if _, err := os.Stat(filepath.Join(src.dir, src.cfg)); err != nil {
+			continue
+		}
+		copyIfAbsent(filepath.Join(src.dir, src.cfg), filepath.Join(dir, "tramway.json"))
+		for _, name := range []string{"history.json", "known_hosts.json"} {
+			copyIfAbsent(filepath.Join(src.dir, name), filepath.Join(dir, name))
+		}
+		return
+	}
+}
+
+func copyIfAbsent(src, dst string) {
+	if _, err := os.Stat(dst); err == nil {
+		return
+	}
+	b, err := os.ReadFile(src)
+	if err != nil {
+		return
+	}
+	_ = os.WriteFile(dst, b, 0o600)
 }
 
 func NewStore() *Store {
 	dir := resolveDataDir()
 	_ = os.MkdirAll(dir, 0o755)
+	migrateLegacyProfile(dir)
 	s := &Store{
 		dataDir:   dir,
 		cfg:       defaultConfig(),
 		history:   map[string][]string{},
 		knownKeys: map[string]string{},
 	}
-	s.cfgPath = filepath.Join(dir, "termify.json")
+	s.cfgPath = filepath.Join(dir, "tramway.json")
 	s.load()
 	return s
 }

@@ -9,7 +9,7 @@ import DataDialog from "./components/DataDialog";
 import TerminalView, { type TermHandle } from "./components/TerminalView";
 import {
   IconBookmark, IconClose, IconCopy, IconMaximise, IconMinimise, IconPaste, IconPower,
-  IconRecord, IconRefresh, IconSave, IconSearch, IconTerminal, IconTrash,
+  IconRecord, IconRefresh, IconSave, IconSearch, IconTerminal, IconTram, IconTrash,
 } from "./icons";
 
 interface Toast { id: number; msg: string; kind: "ok" | "error" | "info" }
@@ -45,7 +45,7 @@ export default function App() {
   // ---- boot ----
   useEffect(() => {
     // The boot guard in index.html hands over once React is mounted.
-    (window as any).__termifyBootOK?.();
+    (window as any).__tramwayBootOK?.();
     apiReady
       .then(() => api.bootstrap())
       .then((b: Bootstrap) => {
@@ -256,14 +256,14 @@ export default function App() {
     return (
       <div className="app">
         <div className="titlebar">
-          <div className="brand"><span className="dot" />Termify</div>
+          <div className="brand"><IconTram size={17} />tramway</div>
           <div className="spacer" />
           <div className="win-controls">
             <button className="close" onClick={() => window.close()} title="Fermer"><IconClose size={14} /></button>
           </div>
         </div>
         <div className="fatal">
-          <b>Termify n'a pas pu s'initialiser</b>
+          <b>tramway n'a pas pu s'initialiser</b>
           <pre>{fatal}</pre>
           <button className="btn ghost" onClick={() => location.reload()}>Réessayer</button>
         </div>
@@ -274,7 +274,7 @@ export default function App() {
   if (!boot || !config || !settings) {
     return (
       <div className="app">
-        <div className="titlebar"><div className="brand"><span className="dot" />Termify</div></div>
+        <div className="titlebar"><div className="brand"><IconTram size={17} />tramway</div></div>
         <div className="booting">Démarrage…</div>
       </div>
     );
@@ -285,7 +285,7 @@ export default function App() {
   return (
     <div className="app">
       <div className="titlebar">
-        <div className="brand"><span className="dot" />Termify</div>
+        <div className="brand"><IconTram size={17} />tramway</div>
         <div className="spacer" />
         <div className="win-controls">
           <button onClick={() => api.minimise()} title="Réduire"><IconMinimise /></button>

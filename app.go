@@ -15,7 +15,7 @@ import (
 	wr "github.com/wailsapp/wails/v2/pkg/runtime"
 )
 
-const AppVersion = "1.3.0"
+const AppVersion = "2.0.0"
 
 type App struct {
 	ctx   context.Context
@@ -255,9 +255,9 @@ func (a *App) SaveBuffer(hostName, content string) (string, error) {
 func (a *App) ExportCarnet(includeHistory bool) (string, error) {
 	path, err := wr.SaveFileDialog(a.ctx, wr.SaveDialogOptions{
 		Title:           "Exporter le carnet",
-		DefaultFilename: fmt.Sprintf("termify-carnet_%s.json", time.Now().Format("2006-01-02")),
+		DefaultFilename: fmt.Sprintf("tramway-carnet_%s.json", time.Now().Format("2006-01-02")),
 		Filters: []wr.FileFilter{
-			{DisplayName: "Carnet Termify (*.json)", Pattern: "*.json"},
+			{DisplayName: "Carnet tramway (*.json)", Pattern: "*.json"},
 			{DisplayName: "Tous les fichiers", Pattern: "*.*"},
 		},
 	})
@@ -289,9 +289,9 @@ type ImportPreview struct {
 // import can be reviewed before anything is written.
 func (a *App) PickCarnet() (*ImportPreview, error) {
 	path, err := wr.OpenFileDialog(a.ctx, wr.OpenDialogOptions{
-		Title: "Choisir un carnet Termify",
+		Title: "Choisir un carnet tramway",
 		Filters: []wr.FileFilter{
-			{DisplayName: "Carnet Termify (*.json)", Pattern: "*.json"},
+			{DisplayName: "Carnet tramway (*.json)", Pattern: "*.json"},
 			{DisplayName: "Tous les fichiers", Pattern: "*.*"},
 		},
 	})

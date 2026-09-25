@@ -17,7 +17,7 @@ class Boundary extends Component<{ children: ReactNode }, { error: Error | null 
     if (!error) return this.props.children;
     return (
       <div className="fatal">
-        <b>Termify a rencontré une erreur</b>
+        <b>tramway a rencontré une erreur</b>
         <pre>{`${error.stack || error.message}\n\n${bridgeReport()}`}</pre>
         <button className="btn ghost" onClick={() => location.reload()}>Recharger</button>
       </div>
