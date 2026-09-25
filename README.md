@@ -19,11 +19,20 @@ Lancez `termify.exe`. Aucune installation.
 | Journaliser la session | `Ctrl+Maj+L` |
 | Enregistrer le contenu du terminal | `Ctrl+Maj+S` |
 | Reconnecter | `Ctrl+Maj+R` |
+| Enregistrer l'équipement en cours | `Ctrl+Maj+E` |
 | Fermer l'onglet | `Ctrl+W` |
 | Changer d'onglet | `Ctrl+Tab`, `Ctrl+1…9` |
 
-Dans la palette, on peut taper directement `admin@10.10.0.2` ou
-`admin@10.10.0.2:2222` pour une connexion non enregistrée.
+## Connexion rapide
+
+Dans la palette, tapez directement une adresse — `10.10.0.2`,
+`admin@10.10.0.2` ou `admin@10.10.0.2:2222` — pour ouvrir une session sans rien
+créer dans le carnet.
+
+Si la session mérite d'être gardée, le bouton **Enregistrer l'équipement**
+(`Ctrl+Maj+E`) apparaît dans la barre d'outils tant que la connexion n'est pas
+enregistrée. La fiche s'ouvre pré-remplie ; à l'enregistrement, l'onglet en
+cours est rattaché à la nouvelle entrée, sans interruption de la session.
 
 ### Historique : deux mécanismes distincts
 

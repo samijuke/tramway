@@ -20,3 +20,5 @@ export const IconTerminal = ({ size }: P) => (<svg {...s(size)}><path d="m5 8 4 
 export const IconClock = ({ size }: P) => (<svg {...s(size ?? 14)}><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" /></svg>);
 export const IconLayers = ({ size }: P) => (<svg {...s(size)}><path d="m12 3 9 5-9 5-9-5Z" /><path d="m3 13 9 5 9-5" /></svg>);
 export const IconRefresh = ({ size }: P) => (<svg {...s(size)}><path d="M3 12a9 9 0 0 1 15.5-6.2L21 8" /><path d="M21 3v5h-5" /><path d="M21 12a9 9 0 0 1-15.5 6.2L3 16" /><path d="M3 21v-5h5" /></svg>);
+export const IconBookmark = ({ size }: P) => (<svg {...s(size)}><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2Z" /></svg>);
+export const IconBolt = ({ size }: P) => (<svg {...s(size)}><path d="M13 2 4 14h7l-1 8 9-12h-7Z" /></svg>);

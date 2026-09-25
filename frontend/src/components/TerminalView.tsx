@@ -76,6 +76,10 @@ const TerminalView = forwardRef<TermHandle, Props>(function TerminalView(
   const findInput = useRef<HTMLInputElement>(null);
   const themeRef = useRef(theme);
   themeRef.current = theme;
+  // The terminal effect runs once per session; the equipment can gain an id
+  // later, when an ad-hoc connection is saved to the address book.
+  const hostIdRef = useRef(host.id);
+  hostIdRef.current = host.id;
 
   useImperativeHandle(ref, () => ({
     focus: () => term.current?.focus(),
@@ -166,7 +170,7 @@ const TerminalView = forwardRef<TermHandle, Props>(function TerminalView(
       // track the current input line so it can be stored in local history
       if (d === "\r") {
         const cmd = typed.current.trim();
-        if (cmd && host.id) api.addHistory(host.id, cmd).catch(() => {});
+        if (cmd && hostIdRef.current) api.addHistory(hostIdRef.current, cmd).catch(() => {});
         if (cmd) {
           hist.current = [...hist.current.filter((c) => c !== cmd), cmd];
         }
@@ -261,10 +265,6 @@ const TerminalView = forwardRef<TermHandle, Props>(function TerminalView(
     // device already sent.
     api.attach(sessionId).catch(() => {});
 
-    if (host.id) {
-      api.history(host.id).then((h) => { hist.current = h ?? []; }).catch(() => {});
-    }
-
     return () => {
       offData(); offStatus(); offResize.dispose();
       ro.disconnect(); cancelAnimationFrame(raf);
@@ -274,6 +274,13 @@ const TerminalView = forwardRef<TermHandle, Props>(function TerminalView(
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [sessionId]);
+
+  // Local history follows the equipment: an ad-hoc session has none until it
+  // is saved, and picks the saved list up as soon as it is.
+  useEffect(() => {
+    if (!host.id) return;
+    api.history(host.id).then((h) => { hist.current = h ?? []; }).catch(() => {});
+  }, [host.id]);
 
   // ---- live settings ----
   useEffect(() => {

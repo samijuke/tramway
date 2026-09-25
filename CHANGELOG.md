@@ -2,6 +2,25 @@
 
 Termify suit le versionnage sémantique.
 
+## 1.3.0 — 2026-09-25
+
+### Ajouté
+
+- **Connexion rapide sans créer d'entrée.** Tapez une adresse ou
+  `utilisateur@adresse[:port]` dans la palette (`Ctrl+K`) et connectez-vous
+  directement. La proposition apparaît dès que la saisie ressemble à un hôte,
+  plus seulement quand aucun équipement ne correspond.
+- **Bouton « Enregistrer l'équipement »** dans la barre d'outils, visible
+  uniquement pendant une session non enregistrée (`Ctrl+Maj+E`). La fiche
+  s'ouvre pré-remplie avec les paramètres de la connexion en cours ; une fois
+  enregistrée, l'onglet est rattaché à la nouvelle entrée — son nom, sa couleur
+  de site et son historique local suivent aussitôt, sans rouvrir la session.
+
+### Corrigé
+
+- Une réponse du backend sans réglages ne peut plus faire retomber l'interface
+  sur l'écran de démarrage en fermant les onglets ouverts.
+
 ## 1.2.0 — 2026-09-17
 
 ### Ajouté

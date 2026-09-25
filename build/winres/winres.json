@@ -5,7 +5,7 @@
   "RT_MANIFEST": {
     "#1": {
       "0409": {
-        "identity": { "name": "Termify", "version": "1.2.0.0" },
+        "identity": { "name": "Termify", "version": "1.3.0.0" },
         "description": "Termify — client SSH",
         "minimum-os": "win7",
         "execution-level": "as invoker",
@@ -28,19 +28,19 @@
     "#1": {
       "0000": {
         "fixed": {
-          "file_version": "1.2.0.0",
-          "product_version": "1.2.0.0"
+          "file_version": "1.3.0.0",
+          "product_version": "1.3.0.0"
         },
         "info": {
           "0409": {
             "CompanyName": "Termify",
             "FileDescription": "Termify — client SSH moderne",
-            "FileVersion": "1.2.0.0",
+            "FileVersion": "1.3.0.0",
             "InternalName": "termify",
             "LegalCopyright": "",
             "OriginalFilename": "termify.exe",
             "ProductName": "Termify",
-            "ProductVersion": "1.2.0"
+            "ProductVersion": "1.3.0"
           }
         }
       }

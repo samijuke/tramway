@@ -545,3 +545,10 @@ textarea { resize: vertical; min-height: 58px; font-family: inherit; }
   color: #f0a367;
   padding: 9px 11px; border-radius: var(--r-sm);
 }
+
+.tool.accent {
+  color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 12%, transparent);
+  font-weight: 560;
+}
+.tool.accent:hover { background: color-mix(in srgb, var(--accent) 20%, transparent); }

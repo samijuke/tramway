@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { Config, Host } from "../types";
-import { IconSearch, IconTerminal } from "../icons";
+import { IconBolt, IconSearch } from "../icons";
 
 interface Props {
   config: Config;
@@ -66,7 +66,16 @@ export default function CommandPalette({ config, onPick, onClose }: Props) {
     return scored;
   }, [q, config.hosts, siteById]);
 
-  const adhoc = useMemo(() => (results.length === 0 || q.includes("@") || q.includes(":") ? parseAdhoc(q) : null), [q, results.length]);
+  // Quick connect is offered whenever what was typed looks like a host and no
+  // saved equipment already carries that exact address.
+  const adhoc = useMemo(() => {
+    const parsed = parseAdhoc(q);
+    if (!parsed) return null;
+    const exact = config.hosts.some(
+      (h) => h.address.toLowerCase() === parsed.address.toLowerCase() && h.port === parsed.port,
+    );
+    return exact && !q.includes("@") ? null : parsed;
+  }, [q, config.hosts]);
   const rows: Host[] = adhoc ? [adhoc, ...results] : results;
 
   useEffect(() => { setSel(0); }, [q]);
@@ -94,7 +103,13 @@ export default function CommandPalette({ config, onPick, onClose }: Props) {
         </div>
 
         <div className="results" ref={listRef}>
-          {rows.length === 0 && <div className="pal-empty">Aucun équipement ne correspond</div>}
+          {rows.length === 0 && (
+            <div className="pal-empty">
+              {q.trim()
+                ? "Aucun équipement ne correspond. Tapez une adresse IP ou utilisateur@adresse pour vous connecter sans enregistrer."
+                : "Tapez un nom, une IP, ou utilisateur@adresse"}
+            </div>
+          )}
           {rows.map((h, i) => {
             const site = siteById.get(h.siteId);
             const adhocRow = h.id === "" ;
@@ -106,9 +121,9 @@ export default function CommandPalette({ config, onPick, onClose }: Props) {
                 onMouseEnter={() => setSel(i)}
                 onClick={() => onPick(h)}
               >
-                {adhocRow ? <IconTerminal size={14} /> : <span className="bullet" />}
+                {adhocRow ? <IconBolt size={14} /> : <span className="bullet" />}
                 <span className="labels">
-                  <div className="p-name">{adhocRow ? `Connexion directe à ${h.address}` : h.name || h.address}</div>
+                  <div className="p-name">{adhocRow ? `Connexion rapide à ${h.address}` : h.name || h.address}</div>
                   <div className="p-sub">
                     {h.username ? `${h.username}@` : ""}{h.address}{h.port !== 22 ? `:${h.port}` : ""}
                     {site ? ` · ${site.name}` : ""}

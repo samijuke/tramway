@@ -8,7 +8,7 @@ import { ConnectDialog, HostDialog, SettingsDialog, SiteDialog } from "./compone
 import DataDialog from "./components/DataDialog";
 import TerminalView, { type TermHandle } from "./components/TerminalView";
 import {
-  IconClose, IconCopy, IconMaximise, IconMinimise, IconPaste, IconPower,
+  IconBookmark, IconClose, IconCopy, IconMaximise, IconMinimise, IconPaste, IconPower,
   IconRecord, IconRefresh, IconSave, IconSearch, IconTerminal, IconTrash,
 } from "./icons";
 
@@ -21,6 +21,8 @@ export default function App() {
   const [activeId, setActiveId] = useState<string | null>(null);
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [hostDialog, setHostDialog] = useState<Host | null>(null);
+  // when set, the equipment saved from the dialog is bound to this open tab
+  const [bindToSession, setBindToSession] = useState<string | null>(null);
   const [siteDialog, setSiteDialog] = useState<{ site: Site | null } | null>(null);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [dataOpen, setDataOpen] = useState(false);
@@ -140,13 +142,31 @@ export default function App() {
   // Defence in depth: a collection arriving as null must never reach the
   // components, which spread and iterate these arrays.
   const normalize = (c: Config): Config => ({
-    settings: c.settings,
-    sites: Array.isArray(c.sites) ? c.sites : [],
-    hosts: Array.isArray(c.hosts) ? c.hosts : [],
+    // Keep the settings we already have if a response omits them: losing them
+    // would drop the whole UI back to the boot screen and close every tab.
+    settings: c?.settings ?? config?.settings ?? boot?.config.settings!,
+    sites: Array.isArray(c?.sites) ? c.sites : [],
+    hosts: Array.isArray(c?.hosts) ? c.hosts : [],
   });
   const applyConfig = (c: Config) => setConfig(normalize(c));
 
-  const saveHost = async (h: Host) => { applyConfig(await api.upsertHost(h)); setHostDialog(null); };
+  const saveHost = async (h: Host) => {
+    const c = await api.upsertHost(h);
+    applyConfig(c);
+    if (bindToSession) {
+      // The session was opened ad hoc; now that it has an entry, attach the
+      // tab to it so history and colour follow the saved equipment.
+      const saved = (c.hosts ?? []).find(
+        (x) => x.address === h.address && x.port === h.port && x.username === h.username,
+      );
+      if (saved) {
+        setTabs((ts) => ts.map((t) => (t.id === bindToSession ? { ...t, host: saved, title: saved.name } : t)));
+        toast(`« ${saved.name} » enregistré`, "ok");
+      }
+      setBindToSession(null);
+    }
+    setHostDialog(null);
+  };
   const removeHost = async (id: string) => { applyConfig(await api.deleteHost(id)); setHostDialog(null); };
   const saveSite = async (s: Site) => { applyConfig(await api.upsertSite(s)); setSiteDialog(null); };
   const removeSite = async (id: string) => { applyConfig(await api.deleteSite(id)); setSiteDialog(null); };
@@ -181,6 +201,13 @@ export default function App() {
     }
   };
 
+  // Turn the running ad-hoc session into a saved entry.
+  const saveCurrentHost = () => {
+    if (!activeTab) return;
+    setBindToSession(activeTab.id);
+    setHostDialog({ ...activeTab.host, id: "", name: activeTab.host.name || activeTab.host.address });
+  };
+
   const reconnect = () => {
     if (!activeTab) return;
     closeTab(activeTab.id);
@@ -203,6 +230,11 @@ export default function App() {
       if (e.ctrlKey && e.shiftKey && k === "l") { e.preventDefault(); e.stopPropagation(); void toggleLog(); return; }
       if (e.ctrlKey && e.shiftKey && k === "s") { e.preventDefault(); e.stopPropagation(); void saveBuffer(); return; }
       if (e.ctrlKey && e.shiftKey && k === "r") { e.preventDefault(); e.stopPropagation(); reconnect(); return; }
+      if (e.ctrlKey && e.shiftKey && k === "e") {
+        e.preventDefault(); e.stopPropagation();
+        if (activeTab && !activeTab.host.id) saveCurrentHost();
+        return;
+      }
       if (e.ctrlKey && k === "tab") {
         e.preventDefault(); e.stopPropagation();
         if (tabs.length > 1 && activeId) {
@@ -326,6 +358,14 @@ export default function App() {
                 <IconTrash size={14} /> Effacer
               </button>
               <span className="sep" />
+              {activeTab && !activeTab.host.id && (
+                <>
+                  <button className="tool accent" onClick={saveCurrentHost} title="Ajouter cet équipement au carnet (Ctrl+Maj+E)">
+                    <IconBookmark size={14} /> Enregistrer l'équipement
+                  </button>
+                  <span className="sep" />
+                </>
+              )}
               <button className="tool" onClick={reconnect} disabled={!activeTab} title="Reconnecter (Ctrl+Maj+R)">
                 <IconRefresh size={14} /> Reconnecter
               </button>
@@ -348,6 +388,7 @@ export default function App() {
                   <h1>Prêt à vous connecter</h1>
                   <div className="hints">
                     <div><span>Ouvrir la palette</span><span className="kbd">Ctrl K</span></div>
+                    <div><span>Connexion rapide, sans enregistrer</span><span className="kbd">admin@10.0.0.1</span></div>
                     <div><span>Coller</span><span className="kbd">Clic droit</span></div>
                     <div><span>Historique local de l'équipement</span><span className="kbd">Alt ↑ ↓</span></div>
                     <div><span>Rechercher dans le tampon</span><span className="kbd">Ctrl F</span></div>
@@ -402,7 +443,7 @@ export default function App() {
           sites={config.sites}
           onSave={saveHost}
           onDelete={hostDialog.id ? removeHost : undefined}
-          onClose={() => setHostDialog(null)}
+          onClose={() => { setHostDialog(null); setBindToSession(null); }}
         />
       )}
 
