@@ -1,6 +1,6 @@
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import type { Config, Host, Site } from "../types";
-import { IconChevron, IconEdit, IconFolder, IconLayers, IconPlus, IconSearch, IconSettings } from "../icons";
+import { IconChevron, IconEdit, IconFolder, IconGrip, IconLayers, IconPlus, IconSearch, IconSettings } from "../icons";
 
 interface Props {
   config: Config;
@@ -11,6 +11,8 @@ interface Props {
   onNewHost: (siteId: string) => void;
   onEditSite: (s: Site | null) => void;
   onToggleSite: (s: Site) => void;
+  /** The sites in their new order, after one was dragged elsewhere. */
+  onReorderSites: (ids: string[]) => void;
   onOpenSettings: () => void;
   onOpenLogs: () => void;
   onOpenData: () => void;
@@ -35,6 +37,21 @@ export default function Sidebar(p: Props) {
   }, [hosts, sites]);
 
   const ordered = useMemo(() => [...sites].sort((a, b) => a.order - b.order), [sites]);
+
+  // ---- drag & drop of sites ----
+  const [dragId, setDragId] = useState<string | null>(null);
+  const [drop, setDrop] = useState<{ id: string; after: boolean } | null>(null);
+
+  const finishDrop = () => {
+    if (dragId && drop && drop.id !== dragId) {
+      const ids = ordered.map((x) => x.id).filter((id) => id !== dragId);
+      const at = ids.indexOf(drop.id) + (drop.after ? 1 : 0);
+      ids.splice(at, 0, dragId);
+      if (ids.join() !== ordered.map((x) => x.id).join()) p.onReorderSites(ids);
+    }
+    setDragId(null);
+    setDrop(null);
+  };
   const loose = grouped.get(UNGROUPED) ?? [];
 
   const renderHost = (h: Host, color: string) => (
@@ -88,11 +105,34 @@ export default function Sidebar(p: Props) {
         {ordered.map((site) => {
           const list = grouped.get(site.id) ?? [];
           return (
-            <div key={site.id}>
+            <div
+              key={site.id}
+              className={`site-block${dragId === site.id ? " dragging" : ""}${drop?.id === site.id && dragId !== site.id ? (drop.after ? " drop-after" : " drop-before") : ""}`}
+              onDragOver={(e) => {
+                if (!dragId) return;
+                e.preventDefault();
+                e.dataTransfer.dropEffect = "move";
+                const r = e.currentTarget.getBoundingClientRect();
+                // a collapsed site is one line: its upper half means "before";
+                // an open one means "before" on its heading, "after" below it
+                const after = site.collapsed ? e.clientY > r.top + r.height / 2 : e.clientY > r.top + 30;
+                if (drop?.id !== site.id || drop.after !== after) setDrop({ id: site.id, after });
+              }}
+              onDrop={(e) => { e.preventDefault(); finishDrop(); }}
+            >
               <div
                 className={`site-head${site.collapsed ? " collapsed" : ""}`}
+                draggable
+                onDragStart={(e) => {
+                  e.dataTransfer.effectAllowed = "move";
+                  e.dataTransfer.setData("text/plain", site.id);
+                  setDragId(site.id);
+                }}
+                onDragEnd={() => { setDragId(null); setDrop(null); }}
                 onClick={() => p.onToggleSite(site)}
+                title="Glisser pour changer l'ordre des sites"
               >
+                <span className="grip"><IconGrip /></span>
                 <IconChevron className="chev" />
                 <span className="name" style={{ color: site.color }}>{site.name}</span>
                 <span className="count">{list.length}</span>

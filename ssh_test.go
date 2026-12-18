@@ -113,10 +113,17 @@ func serve(c net.Conn, cfg *ssh.ServerConfig) {
 			defer ch.Close()
 			_, _ = ch.Write([]byte("switch> "))
 			buf := make([]byte, 256)
+			var line []byte
 			for {
 				n, err := ch.Read(buf)
 				if n > 0 {
 					_, _ = ch.Write(buf[:n]) // echo, like a device with local echo
+					line = append(line, buf[:n]...)
+					// "exit" ends the shell from the device side, as an
+					// idle timeout on a switch would
+					if strings.Contains(string(line), "exit\r") {
+						return
+					}
 				}
 				if err != nil {
 					return

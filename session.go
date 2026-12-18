@@ -36,9 +36,16 @@ type Session struct {
 	ID     string
 	HostID string
 
-	client  *ssh.Client
-	session *ssh.Session
-	stdin   io.WriteCloser
+	// The transport behind the tab: an SSH channel or a local pseudo-console.
+	// Both reduce to the same three operations.
+	stdin  io.Writer
+	resize func(cols, rows int) error
+	closer func()
+
+	// reason the transport went away, set by whoever notices first
+	// (keepalive, remote end, local process exit); reported to the UI.
+	reasonMu sync.Mutex
+	reason   string
 
 	logMu    sync.Mutex
 	logFile  *os.File
@@ -48,6 +55,7 @@ type Session struct {
 
 	closeOnce sync.Once
 	done      chan struct{}
+	drained   chan struct{} // closed once the output stream has ended
 	emit      emitFn
 
 	// Output can start arriving before the UI has mounted its terminal and
@@ -141,20 +149,43 @@ func (s *Session) Write(p []byte) error {
 }
 
 func (s *Session) Resize(cols, rows int) error {
-	if s.session == nil {
+	if s.resize == nil {
 		return errors.New("session closed")
 	}
-	return s.session.WindowChange(rows, cols)
+	return s.resize(cols, rows)
+}
+
+// noteReason records why the transport is going away, unless a reason was
+// already recorded: the first observer is the one that knows best.
+func (s *Session) noteReason(r string) {
+	s.reasonMu.Lock()
+	if s.reason == "" {
+		s.reason = r
+	}
+	s.reasonMu.Unlock()
+}
+
+// endAfterDrain closes the session once the remaining output has reached the
+// UI, so the last lines (a "% Idle timeout" banner, say) land before the
+// disconnection notice.
+func (s *Session) endAfterDrain() {
+	select {
+	case <-s.drained:
+	case <-time.After(800 * time.Millisecond):
+	}
+	s.Close("")
 }
 
 func (s *Session) Close(reason string) {
 	s.closeOnce.Do(func() {
-		close(s.done)
-		if s.session != nil {
-			_ = s.session.Close()
+		if reason == "" {
+			s.reasonMu.Lock()
+			reason = s.reason
+			s.reasonMu.Unlock()
 		}
-		if s.client != nil {
-			_ = s.client.Close()
+		close(s.done)
+		if s.closer != nil {
+			s.closer()
 		}
 		s.logMu.Lock()
 		if s.logFile != nil {
@@ -208,8 +239,10 @@ func (s *Session) readLoop(r io.Reader) {
 		select {
 		case c, ok := <-chunks:
 			if !ok {
+				// The stream ended. Closing is left to whoever watches the
+				// transport, which knows why it ended.
 				send()
-				s.Close("")
+				close(s.drained)
 				return
 			}
 			s.writeLog(c)
@@ -378,12 +411,16 @@ func (a *App) openShell(sessionID string, h Host, client *ssh.Client, cols, rows
 	}
 
 	s := &Session{
-		ID:      sessionID,
-		HostID:  h.ID,
-		client:  client,
-		session: sess,
-		stdin:   stdin,
+		ID:     sessionID,
+		HostID: h.ID,
+		stdin:  stdin,
+		resize: func(cols, rows int) error { return sess.WindowChange(rows, cols) },
+		closer: func() {
+			_ = sess.Close()
+			_ = client.Close()
+		},
 		done:    make(chan struct{}),
+		drained: make(chan struct{}),
 		emit:    a.emit,
 	}
 
@@ -410,7 +447,15 @@ func (a *App) openShell(sessionID string, h Host, client *ssh.Client, cols, rows
 	}()
 	go func() {
 		_ = sess.Wait()
-		s.Close("")
+		// Wait cannot tell an "exit" or an idle timeout on the device
+		// (exec-timeout on IOS, idle-timeout on ProCurve) from a dead link:
+		// switches rarely send an exit status. Ask the transport instead.
+		if transportAlive(client, 3*time.Second) {
+			s.noteReason("fermée par l'équipement")
+		} else {
+			s.noteReason("connexion perdue")
+		}
+		s.endAfterDrain()
 	}()
 
 	if ka := a.store.Snapshot().Settings.Keepalive; ka > 0 {
@@ -421,7 +466,8 @@ func (a *App) openShell(sessionID string, h Host, client *ssh.Client, cols, rows
 				select {
 				case <-t.C:
 					if _, _, err := client.SendRequest("keepalive@openssh.com", true, nil); err != nil {
-						s.Close("connexion perdue")
+						s.noteReason("connexion perdue (l'équipement ne répond plus)")
+						s.Close("")
 						return
 					}
 				case <-s.done:
@@ -432,6 +478,22 @@ func (a *App) openShell(sessionID string, h Host, client *ssh.Client, cols, rows
 	}
 
 	return s, nil
+}
+
+// transportAlive reports whether the SSH connection still answers a global
+// request within d.
+func transportAlive(c *ssh.Client, d time.Duration) bool {
+	res := make(chan bool, 1)
+	go func() {
+		_, _, err := c.SendRequest("keepalive@openssh.com", true, nil)
+		res <- err == nil
+	}()
+	select {
+	case ok := <-res:
+		return ok
+	case <-time.After(d):
+		return false
+	}
 }
 
 // ---------- logging control ----------

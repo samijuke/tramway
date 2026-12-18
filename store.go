@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"os"
 	"path/filepath"
+	"sort"
 	"sync"
 	"time"
 )
@@ -22,6 +23,9 @@ type Settings struct {
 	LogMode     string `json:"logMode"`     // "clean" (ANSI stripped) | "raw"
 	Keepalive   int    `json:"keepalive"`   // seconds, 0 = off
 	CursorStyle string `json:"cursorStyle"` // "bar" | "block" | "underline"
+	// DefaultShell is the id of the local shell opened by Ctrl+Shift+T;
+	// empty means the first one detected.
+	DefaultShell string `json:"defaultShell"`
 }
 
 type Site struct {
@@ -226,7 +230,13 @@ func (s *Store) UpsertSite(site Site) Config {
 	s.mu.Lock()
 	if site.ID == "" {
 		site.ID = newID()
-		site.Order = len(s.cfg.Sites)
+		// after the last one, even if deletions left gaps in the numbering
+		site.Order = 0
+		for _, x := range s.cfg.Sites {
+			if x.Order >= site.Order {
+				site.Order = x.Order + 1
+			}
+		}
 		s.cfg.Sites = append(s.cfg.Sites, site)
 	} else {
 		found := false
@@ -241,6 +251,38 @@ func (s *Store) UpsertSite(site Site) Config {
 			s.cfg.Sites = append(s.cfg.Sites, site)
 		}
 	}
+	s.saveConfigLocked()
+	s.mu.Unlock()
+	return s.Snapshot()
+}
+
+// ReorderSites puts the sites in the order given, as arranged in the sidebar.
+// Sites missing from ids keep their relative order, after the listed ones.
+func (s *Store) ReorderSites(ids []string) Config {
+	s.mu.Lock()
+	rank := make(map[string]int, len(ids))
+	for i, id := range ids {
+		if _, dup := rank[id]; !dup {
+			rank[id] = i
+		}
+	}
+	sites := cloneSlice(s.cfg.Sites)
+	sort.SliceStable(sites, func(i, j int) bool {
+		ri, iok := rank[sites[i].ID]
+		rj, jok := rank[sites[j].ID]
+		switch {
+		case iok && jok:
+			return ri < rj
+		case iok != jok:
+			return iok
+		default:
+			return sites[i].Order < sites[j].Order
+		}
+	})
+	for i := range sites {
+		sites[i].Order = i
+	}
+	s.cfg.Sites = sites
 	s.saveConfigLocked()
 	s.mu.Unlock()
 	return s.Snapshot()

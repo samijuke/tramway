@@ -1,4 +1,4 @@
-import type { Bootstrap, Config, ExportBundle, Host, ImportPreview, ImportResult, LogState, Settings, Site } from "./types";
+import type { Bootstrap, Config, ExportBundle, Host, ImportPreview, ImportResult, LogState, Settings, ShellProfile, Site } from "./types";
 
 // Wails injects window.go at runtime; no generated bindings needed.
 type GoApp = Record<string, (...args: any[]) => Promise<any>>;
@@ -76,11 +76,14 @@ export const api = {
   saveSettings: (s: Settings): Promise<Config> => go().SaveSettings(s),
   upsertSite: (s: Site): Promise<Config> => go().UpsertSite(s),
   deleteSite: (id: string): Promise<Config> => go().DeleteSite(id),
+  reorderSites: (ids: string[]): Promise<Config> => go().ReorderSites(ids),
   upsertHost: (h: Host): Promise<Config> => go().UpsertHost(h),
   deleteHost: (id: string): Promise<Config> => go().DeleteHost(id),
 
   connect: (h: Host, secret: string, cols: number, rows: number): Promise<string> =>
     go().Connect(h, secret, cols, rows),
+  listShells: (): Promise<ShellProfile[] | null> => go().ListShells(),
+  openLocal: (shellId: string, cols: number, rows: number): Promise<string> => go().OpenLocal(shellId, cols, rows),
   attach: (id: string): Promise<void> => go().Attach(id),
   send: (id: string, data: string): Promise<void> => go().Send(id, data),
   resize: (id: string, cols: number, rows: number): Promise<void> => go().Resize(id, cols, rows),
@@ -113,11 +116,16 @@ export const api = {
   close: (): Promise<void> => go().CloseWindow(),
 };
 
+/**
+ * Subscribes to a backend event and returns what removes this subscription,
+ * and only this one: EventsOff would drop every listener of the event, so
+ * closing one tab used to leave all the others deaf to their output.
+ */
 export function on(event: string, cb: (data: any) => void): () => void {
   const w = window as any;
   if (!w.runtime?.EventsOn) return () => {};
-  w.runtime.EventsOn(event, cb);
-  return () => w.runtime.EventsOff(event);
+  const off = w.runtime.EventsOn(event, cb);
+  return typeof off === "function" ? off : () => {};
 }
 
 /** Decode the base64 payload Go sends for terminal output. */

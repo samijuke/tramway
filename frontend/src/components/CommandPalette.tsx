@@ -1,12 +1,18 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import type { Config, Host } from "../types";
-import { IconBolt, IconSearch } from "../icons";
+import type { Config, Host, ShellProfile } from "../types";
+import { IconBolt, IconSearch, IconTerminal } from "../icons";
 
 interface Props {
   config: Config;
+  shells: ShellProfile[];
+  /** Shown above the search field, e.g. when picking what goes in a new pane. */
+  title?: string;
   onPick: (h: Host) => void;
+  onPickShell: (s: ShellProfile) => void;
   onClose: () => void;
 }
+
+type Row = { type: "host"; host: Host } | { type: "shell"; shell: ShellProfile };
 
 /** Subsequence match, the usual fuzzy-finder behaviour. */
 function score(query: string, text: string): number {
@@ -42,7 +48,7 @@ function parseAdhoc(q: string): Host | null {
   };
 }
 
-export default function CommandPalette({ config, onPick, onClose }: Props) {
+export default function CommandPalette({ config, shells, title, onPick, onPickShell, onClose }: Props) {
   const [q, setQ] = useState("");
   const [sel, setSel] = useState(0);
   const input = useRef<HTMLInputElement>(null);
@@ -57,7 +63,9 @@ export default function CommandPalette({ config, onPick, onClose }: Props) {
       .map((h) => {
         const site = siteById.get(h.siteId)?.name ?? "";
         const hay = `${h.name} ${h.address} ${h.username} ${site}`;
-        return { h, s: score(q, hay) + (h.lastUsed ? 1 : 0) };
+        const raw = score(q, hay);
+        // the recency bonus breaks ties; it must not turn "no match" into a match
+        return { h, s: raw < 0 ? raw : raw + (h.lastUsed ? 1 : 0) };
       })
       .filter((x) => x.s >= 0)
       .sort((a, b) => b.s - a.s || b.h.lastUsed - a.h.lastUsed)
@@ -76,7 +84,18 @@ export default function CommandPalette({ config, onPick, onClose }: Props) {
     );
     return exact && !q.includes("@") ? null : parsed;
   }, [q, config.hosts]);
-  const rows: Host[] = adhoc ? [adhoc, ...results] : results;
+  const localRows = useMemo(
+    () => shells
+      .map((sh) => ({ sh, s: score(q, `${sh.name} local terminal shell ${sh.kind}`) }))
+      .filter((x) => x.s >= 0)
+      .sort((a, b) => (q ? b.s - a.s : 0))
+      .map((x) => x.sh),
+    [q, shells],
+  );
+  const hostRows: Row[] = (adhoc ? [adhoc, ...results] : results).map((host) => ({ type: "host", host }));
+  const shellRows: Row[] = localRows.map((shell) => ({ type: "shell", shell }));
+  const rows: Row[] = [...hostRows, ...shellRows];
+  const pick = (r: Row) => (r.type === "host" ? onPick(r.host) : onPickShell(r.shell));
 
   useEffect(() => { setSel(0); }, [q]);
   useEffect(() => {
@@ -86,17 +105,18 @@ export default function CommandPalette({ config, onPick, onClose }: Props) {
   return (
     <div className="scrim" onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(); }}>
       <div className="palette" onMouseDown={(e) => e.stopPropagation()}>
+        {title && <div className="pal-title">{title}</div>}
         <div className="search">
           <IconSearch size={17} />
           <input
             ref={input}
             value={q}
-            placeholder="Nom, IP, site… ou admin@10.0.0.1"
+            placeholder="Nom, IP, site, PowerShell… ou admin@10.0.0.1"
             onChange={(e) => setQ(e.target.value)}
             onKeyDown={(e) => {
               if (e.key === "ArrowDown") { e.preventDefault(); setSel((s) => Math.min(rows.length - 1, s + 1)); }
               else if (e.key === "ArrowUp") { e.preventDefault(); setSel((s) => Math.max(0, s - 1)); }
-              else if (e.key === "Enter") { e.preventDefault(); if (rows[sel]) onPick(rows[sel]); }
+              else if (e.key === "Enter") { e.preventDefault(); if (rows[sel]) pick(rows[sel]); }
               else if (e.key === "Escape") { e.preventDefault(); onClose(); }
             }}
           />
@@ -110,16 +130,36 @@ export default function CommandPalette({ config, onPick, onClose }: Props) {
                 : "Tapez un nom, une IP, ou utilisateur@adresse"}
             </div>
           )}
-          {rows.map((h, i) => {
+          {rows.map((r, i) => {
+            const header = r.type === "shell" && i === hostRows.length
+              ? <div className="group" key="local-head">Terminaux locaux</div>
+              : null;
+            if (r.type === "shell") {
+              return [header, (
+                <div
+                  key={`shell-${r.shell.id}`}
+                  className={`pal-row${i === sel ? " sel" : ""}`}
+                  onMouseEnter={() => setSel(i)}
+                  onClick={() => pick(r)}
+                >
+                  <IconTerminal size={14} />
+                  <span className="labels">
+                    <div className="p-name">{r.shell.name}</div>
+                    <div className="p-sub">{r.shell.command}</div>
+                  </span>
+                </div>
+              )];
+            }
+            const h = r.host;
             const site = siteById.get(h.siteId);
-            const adhocRow = h.id === "" ;
+            const adhocRow = h.id === "";
             return (
               <div
                 key={h.id || `adhoc-${i}`}
                 className={`pal-row${i === sel ? " sel" : ""}`}
                 style={{ ["--row-accent" as any]: site?.color ?? "var(--accent)" }}
                 onMouseEnter={() => setSel(i)}
-                onClick={() => onPick(h)}
+                onClick={() => pick(r)}
               >
                 {adhocRow ? <IconBolt size={14} /> : <span className="bullet" />}
                 <span className="labels">
@@ -137,7 +177,7 @@ export default function CommandPalette({ config, onPick, onClose }: Props) {
 
         <div className="foot">
           <span><span className="kbd">↑↓</span> naviguer</span>
-          <span><span className="kbd">Entrée</span> connecter</span>
+          <span><span className="kbd">Entrée</span> ouvrir</span>
           <span><span className="kbd">Échap</span> fermer</span>
         </div>
       </div>

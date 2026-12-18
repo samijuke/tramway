@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { api } from "../api";
-import type { Host, Settings, Site } from "../types";
+import type { Host, Settings, ShellProfile, Site } from "../types";
 import { SITE_COLORS } from "../types";
 import { IconFolder } from "../icons";
 import Select from "./Select";
@@ -151,11 +151,24 @@ export function SiteDialog({
               {SITE_COLORS.map((c) => (
                 <button
                   key={c} type="button"
-                  className={`swatch${s.color === c ? " sel" : ""}`}
+                  className={`swatch${s.color.toUpperCase() === c ? " sel" : ""}`}
                   style={{ background: c }}
+                  title={c}
                   onClick={() => setS({ ...s, color: c })}
                 />
               ))}
+              <label
+                className={`swatch custom${SITE_COLORS.includes(s.color.toUpperCase()) ? "" : " sel"}`}
+                style={SITE_COLORS.includes(s.color.toUpperCase()) ? undefined : { background: s.color }}
+                title="Autre couleur…"
+              >
+                <input type="color" value={s.color} onChange={(e) => setS({ ...s, color: e.target.value.toUpperCase() })} />
+                <span>+</span>
+              </label>
+            </div>
+            <div className="site-preview" style={{ ["--row-accent" as any]: s.color }}>
+              <span className="bullet" />
+              <span className="name" style={{ color: s.color }}>{s.name.trim() || "Aperçu du site"}</span>
             </div>
           </div>
         </div>
@@ -243,9 +256,10 @@ export function ConnectDialog({
 /* ---------------- settings ---------------- */
 
 export function SettingsDialog({
-  settings, logDir, dataDir, version, onSave, onClose,
+  settings, shells, logDir, dataDir, version, onSave, onClose,
 }: {
   settings: Settings;
+  shells: ShellProfile[];
   logDir: string;
   dataDir: string;
   version: string;
@@ -330,6 +344,18 @@ export function SettingsDialog({
               <label>Keepalive (secondes, 0 = off)</label>
               <input type="number" min={0} max={600} value={s.keepalive} onChange={(e) => set("keepalive", Number(e.target.value) || 0)} />
             </div>
+          </div>
+
+          <div className="field">
+            <label>Terminal local par défaut (Ctrl+Maj+T)</label>
+            <Select
+              value={s.defaultShell ?? ""}
+              onChange={(v) => set("defaultShell", v)}
+              options={[
+                { value: "", label: shells[0] ? `Automatique (${shells[0].name})` : "Automatique" },
+                ...shells.map((sh) => ({ value: sh.id, label: sh.name })),
+              ]}
+            />
           </div>
 
           <label className="check">

@@ -44,13 +44,21 @@ const lightTheme = {
 };
 
 interface Props {
+  /** The backend session; it changes when the pane is reconnected. */
   sessionId: string;
+  /** A local shell has its own history and line editing: leave Alt+arrows alone. */
+  kind: "ssh" | "local";
   host: Host;
   settings: Settings;
   /** Resolved theme, passed down rather than read from the DOM. */
   theme: "dark" | "light";
-  active: boolean;
-  onClosed: (reason: string) => void;
+  /** On screen (its tab is the current one). */
+  visible: boolean;
+  /** The pane keystrokes go to. */
+  focused: boolean;
+  onFocus: () => void;
+  /** Enter pressed in a terminal whose session has ended. */
+  onReconnect: () => void;
   onToast: (msg: string, kind?: "ok" | "error" | "info") => void;
 }
 
@@ -61,7 +69,7 @@ const isPrintable = (d: string) => {
 };
 
 const TerminalView = forwardRef<TermHandle, Props>(function TerminalView(
-  { sessionId, host, settings, theme, active, onClosed, onToast },
+  { sessionId, kind, host, settings, theme, visible, focused, onFocus, onReconnect, onToast },
   ref,
 ) {
   const holder = useRef<HTMLDivElement>(null);
@@ -80,6 +88,14 @@ const TerminalView = forwardRef<TermHandle, Props>(function TerminalView(
   // later, when an ad-hoc connection is saved to the address book.
   const hostIdRef = useRef(host.id);
   hostIdRef.current = host.id;
+  // The terminal outlives its sessions: handlers read the current one here.
+  const sessionRef = useRef(sessionId);
+  sessionRef.current = sessionId;
+  const closed = useRef(false);
+  const localRef = useRef(kind === "local");
+  localRef.current = kind === "local";
+  const cb = useRef({ onFocus, onReconnect });
+  cb.current = { onFocus, onReconnect };
 
   useImperativeHandle(ref, () => ({
     focus: () => term.current?.focus(),
@@ -117,7 +133,7 @@ const TerminalView = forwardRef<TermHandle, Props>(function TerminalView(
     if (sel) api.writeClipboard(sel);
   }
 
-  // ---- create terminal once ----
+  // ---- create the terminal once per pane ----
   useEffect(() => {
     if (!holder.current) return;
     const t = new Terminal({
@@ -166,7 +182,13 @@ const TerminalView = forwardRef<TermHandle, Props>(function TerminalView(
 
     // ---- outgoing keystrokes ----
     t.onData((d) => {
-      api.send(sessionId, d).catch(() => {});
+      if (closed.current) {
+        // Nothing is listening any more: Enter starts a new session in place.
+        if (d === "\r") cb.current.onReconnect();
+        return;
+      }
+      api.send(sessionRef.current, d).catch(() => {});
+      if (localRef.current) return; // the shell keeps its own history
       // track the current input line so it can be stored in local history
       if (d === "\r") {
         const cmd = typed.current.trim();
@@ -206,7 +228,7 @@ const TerminalView = forwardRef<TermHandle, Props>(function TerminalView(
       if (e.key === "Escape" && findOpen) { setFindOpen(false); return false; }
 
       // Alt + arrows: local, per-device command history
-      if (e.altKey && (e.key === "ArrowUp" || e.key === "ArrowDown")) {
+      if (e.altKey && !e.shiftKey && !localRef.current && !closed.current && (e.key === "ArrowUp" || e.key === "ArrowDown")) {
         const list = hist.current;
         if (list.length === 0) return false;
         if (e.key === "ArrowUp") {
@@ -216,14 +238,14 @@ const TerminalView = forwardRef<TermHandle, Props>(function TerminalView(
           histIdx.current = histIdx.current + 1;
           if (histIdx.current >= list.length) {
             histIdx.current = -1;
-            api.send(sessionId, "\x05\x15").catch(() => {});
+            api.send(sessionRef.current, "\x05\x15").catch(() => {});
             typed.current = "";
             return false;
           }
         }
         const cmd = list[histIdx.current];
         // Ctrl+E then Ctrl+U clears the current line on IOS, ProCurve and readline alike
-        api.send(sessionId, "\x05\x15" + cmd).catch(() => {});
+        api.send(sessionRef.current, "\x05\x15" + cmd).catch(() => {});
         typed.current = cmd;
         return false;
       }
@@ -235,20 +257,9 @@ const TerminalView = forwardRef<TermHandle, Props>(function TerminalView(
     const ctx = (e: MouseEvent) => { e.preventDefault(); doPaste(); };
     el.addEventListener("contextmenu", ctx);
 
-    // ---- incoming data ----
-    const offData = on("term:data", (p: { id: string; data: string }) => {
-      if (p.id !== sessionId) return;
-      t.write(decodeB64(p.data));
-    });
-    const offStatus = on("term:status", (p: { id: string; status: string; message: string }) => {
-      if (p.id !== sessionId) return;
-      if (p.status === "closed") {
-        t.write("\r\n\x1b[38;5;245m── session terminée ──\x1b[0m\r\n");
-        onClosed(p.message || "");
-      } else if (p.status === "error" && p.message) {
-        onToast(p.message, "error");
-      }
-    });
+    // clicking into a pane makes it the one keystrokes go to
+    const onTextareaFocus = () => cb.current.onFocus();
+    t.textarea?.addEventListener("focus", onTextareaFocus);
 
     // ---- resizing ----
     let raf = 0;
@@ -259,19 +270,53 @@ const TerminalView = forwardRef<TermHandle, Props>(function TerminalView(
       });
     });
     ro.observe(el);
-    const offResize = t.onResize(({ cols, rows }) => { api.resize(sessionId, cols, rows).catch(() => {}); });
-
-    // Only now that the listeners are wired may the backend flush what the
-    // device already sent.
-    api.attach(sessionId).catch(() => {});
+    const offResize = t.onResize(({ cols, rows }) => { api.resize(sessionRef.current, cols, rows).catch(() => {}); });
 
     return () => {
-      offData(); offStatus(); offResize.dispose();
+      offResize.dispose();
       ro.disconnect(); cancelAnimationFrame(raf);
       el.removeEventListener("contextmenu", ctx);
+      t.textarea?.removeEventListener("focus", onTextareaFocus);
       t.dispose();
       term.current = null;
     };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // ---- wire the current session ----
+  const firstSession = useRef(true);
+  useEffect(() => {
+    const t = term.current;
+    if (!t) return;
+    closed.current = false;
+    if (!firstSession.current) {
+      const at = new Date().toLocaleTimeString("fr-CH", { hour: "2-digit", minute: "2-digit" });
+      t.write(`\x1b[38;5;245m── nouvelle session · ${at} ──\x1b[0m\r\n`);
+    }
+    firstSession.current = false;
+
+    const offData = on("term:data", (p: { id: string; data: string }) => {
+      if (p.id !== sessionId) return;
+      t.write(decodeB64(p.data));
+    });
+    const offStatus = on("term:status", (p: { id: string; status: string; message: string }) => {
+      if (p.id !== sessionId) return;
+      if (p.status === "closed") {
+        if (closed.current) return;
+        closed.current = true;
+        const why = p.message ? ` · ${p.message}` : "";
+        t.write(`\r\n\x1b[38;5;203m── session terminée${why} ──\x1b[0m\r\n\x1b[38;5;245mEntrée pour reconnecter\x1b[0m\r\n`);
+      } else if (p.status === "error" && p.message) {
+        onToast(p.message, "error");
+      }
+    });
+
+    // Only now that the listeners are wired may the backend flush what the
+    // device already sent; then tell it the real size of this pane.
+    api.attach(sessionId).catch(() => {});
+    api.resize(sessionId, t.cols, t.rows).catch(() => {});
+
+    return () => { offData(); offStatus(); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [sessionId]);
 
@@ -297,13 +342,13 @@ const TerminalView = forwardRef<TermHandle, Props>(function TerminalView(
   }, [settings.fontFamily, settings.fontSize, settings.scrollback, settings.cursorStyle, theme]);
 
   useEffect(() => {
-    if (!active) return;
+    if (!visible) return;
     const id = setTimeout(() => {
       try { fit.current?.fit(); } catch { /* ignore */ }
-      term.current?.focus();
+      if (focused) term.current?.focus();
     }, 30);
     return () => clearTimeout(id);
-  }, [active]);
+  }, [visible, focused]);
 
   const runFind = (back: boolean) => {
     if (!findText) return;
@@ -313,7 +358,7 @@ const TerminalView = forwardRef<TermHandle, Props>(function TerminalView(
   };
 
   return (
-    <div className={`term-wrap${active ? "" : " hidden"}`}>
+    <div className="term-wrap">
       {findOpen && (
         <div className="find-bar">
           <input
