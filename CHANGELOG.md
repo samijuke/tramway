@@ -2,6 +2,37 @@
 
 tramway suit le versionnage sémantique.
 
+## 2.1.0 — 2026-12-18
+
+### Ajouté
+
+- **Terminal local.** PowerShell, cmd, Git Bash ou une distribution WSL
+  s'ouvrent dans un onglet tramway (`Ctrl+Maj+T`, bouton `>_`, ou la section
+  « Terminaux locaux » de la palette), sur ConPTY comme Windows Terminal. Les
+  shells sont détectés sur le poste ; celui par défaut se choisit dans les
+  réglages.
+- **Écran partagé.** `Ctrl+Maj+D` (à droite) et `Ctrl+Maj+B` (en dessous)
+  divisent le terminal courant ; volets redimensionnables, navigation par
+  `Alt+Maj+flèches`, détachement d'un volet dans son propre onglet.
+- **Fenêtre de déconnexion.** Une session fermée sans action de votre part
+  voile son volet et dit pourquoi (« fermée par l'équipement » ou « connexion
+  perdue ») et à quelle heure. `Entrée` reconnecte dans le même volet en
+  gardant le contenu affiché ; un onglet en arrière-plan affiche
+  « déconnecté » et une notification avec bouton « Reconnecter ».
+- **Ordre des sites** par glisser-déposer dans la barre latérale.
+- **Seize couleurs de site**, plus une couleur libre.
+
+### Corrigé
+
+- Fermer un onglet coupait l'affichage de tous les autres : leur sortie
+  n'arrivait plus à l'écran. Chaque onglet se désabonne désormais seul.
+- La palette proposait les équipements déjà utilisés même quand ils ne
+  correspondaient pas à la recherche, et `Entrée` pouvait ouvrir le mauvais.
+- Un nouveau site créé après une suppression pouvait prendre le rang d'un site
+  existant.
+- La taille réelle du terminal est transmise à l'équipement dès l'ouverture,
+  et non plus seulement au premier redimensionnement de la fenêtre.
+
 ## 2.0.0 — 2026-09-25
 
 ### Changé

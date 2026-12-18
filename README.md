@@ -13,15 +13,18 @@ Lancez `tramway.exe`. Aucune installation.
 | Action | Raccourci |
 |---|---|
 | Palette de connexion | `Ctrl+K` |
+| Terminal local (PowerShell, cmd, WSL…) | `Ctrl+Maj+T` |
+| Diviser à droite / en dessous | `Ctrl+Maj+D` / `Ctrl+Maj+B` |
+| Passer d'un volet à l'autre | `Alt+Maj+←→↑↓` |
 | Coller | **clic droit** ou `Ctrl+Maj+V` |
 | Copier | sélection à la souris (auto) ou `Ctrl+Maj+C` |
 | Historique local de l'équipement | `Alt+↑` / `Alt+↓` |
 | Rechercher dans le tampon | `Ctrl+F` |
 | Journaliser la session | `Ctrl+Maj+L` |
 | Enregistrer le contenu du terminal | `Ctrl+Maj+S` |
-| Reconnecter | `Ctrl+Maj+R` |
+| Reconnecter (ou Entrée dans une session fermée) | `Ctrl+Maj+R` |
 | Enregistrer l'équipement en cours | `Ctrl+Maj+E` |
-| Fermer l'onglet | `Ctrl+W` |
+| Fermer le terminal (volet) | `Ctrl+W` |
 | Changer d'onglet | `Ctrl+Tab`, `Ctrl+1…9` |
 
 ## Connexion rapide
@@ -34,6 +37,51 @@ Si la session mérite d'être gardée, le bouton **Enregistrer l'équipement**
 (`Ctrl+Maj+E`) apparaît dans la barre d'outils tant que la connexion n'est pas
 enregistrée. La fiche s'ouvre pré-remplie ; à l'enregistrement, l'onglet en
 cours est rattaché à la nouvelle entrée, sans interruption de la session.
+
+## Terminal local
+
+`Ctrl+Maj+T`, le bouton `>_` de la barre d'onglets ou la section
+**Terminaux locaux** de la palette ouvrent un shell du poste dans un onglet,
+comme dans Windows Terminal : PowerShell 7 s'il est installé, Windows
+PowerShell, l'invite de commandes, Git Bash et chaque distribution WSL sont
+détectés automatiquement. Le shell ouvert par `Ctrl+Maj+T` se choisit dans
+les **Réglages**.
+
+tramway utilise ConPTY, la console virtuelle de Windows sur laquelle repose
+Windows Terminal (Windows 10 1809 ou plus récent). Copier, coller, rechercher,
+journaliser et enregistrer le contenu fonctionnent comme pour une session SSH.
+L'historique `Alt+↑` / `Alt+↓` est laissé au shell, qui a le sien.
+
+## Écran partagé
+
+`Ctrl+Maj+D` divise le terminal courant à droite, `Ctrl+Maj+B` en dessous :
+la palette s'ouvre pour choisir ce qui va dans le nouveau volet (un
+équipement ou un shell local). Les volets se divisent à volonté, se
+redimensionnent en glissant leur séparation (double-clic pour égaliser) et
+se parcourent avec `Alt+Maj+flèches` ou à la souris. La barre d'outils agit
+sur le volet actif ; le bouton « détacher » le déplace dans un onglet à lui.
+
+## Déconnexions
+
+Quand une session se termine sans que vous l'ayez fermée, le volet se voile
+et une fenêtre indique ce qui s'est passé et quand :
+
+- **fermée par l'équipement** : le switch a mis fin au shell — délai
+  d'inactivité (`exec-timeout` sur IOS, `idle-timeout` sur ProCurve), `exit`
+  ou redémarrage ;
+- **connexion perdue** : le lien est tombé ou l'équipement ne répond plus
+  au keepalive.
+
+`Entrée` reconnecte **dans le même volet**, sans perdre le contenu affiché ;
+`Échap` range la fenêtre pour relire le terminal, en laissant un bandeau
+rouge. L'onglet porte la mention « déconnecté », et une notification avec un
+bouton « Reconnecter » apparaît si le volet n'est pas à l'écran.
+
+## Sites
+
+Glissez un site par son en-tête dans la barre latérale pour changer l'ordre
+des sites. Seize couleurs sont proposées, plus une couleur libre (bouton
+« + » du nuancier).
 
 ### Historique : deux mécanismes distincts
 

@@ -15,7 +15,7 @@ import (
 	wr "github.com/wailsapp/wails/v2/pkg/runtime"
 )
 
-const AppVersion = "2.0.0"
+const AppVersion = "2.1.0"
 
 type App struct {
 	ctx   context.Context
@@ -90,12 +90,13 @@ func (a *App) Bootstrap() Bootstrap {
 	}
 }
 
-func (a *App) SaveSettings(s Settings) Config { return a.store.SaveSettings(s) }
-func (a *App) UpsertSite(s Site) Config       { return a.store.UpsertSite(s) }
-func (a *App) DeleteSite(id string) Config    { return a.store.DeleteSite(id) }
-func (a *App) UpsertHost(h Host) Config       { return a.store.UpsertHost(h) }
-func (a *App) DeleteHost(id string) Config    { return a.store.DeleteHost(id) }
-func (a *App) GetLogDir() string              { return a.store.LogDir() }
+func (a *App) SaveSettings(s Settings) Config   { return a.store.SaveSettings(s) }
+func (a *App) UpsertSite(s Site) Config         { return a.store.UpsertSite(s) }
+func (a *App) DeleteSite(id string) Config      { return a.store.DeleteSite(id) }
+func (a *App) ReorderSites(ids []string) Config { return a.store.ReorderSites(ids) }
+func (a *App) UpsertHost(h Host) Config         { return a.store.UpsertHost(h) }
+func (a *App) DeleteHost(id string) Config      { return a.store.DeleteHost(id) }
+func (a *App) GetLogDir() string                { return a.store.LogDir() }
 
 // ---------- history ----------
 
